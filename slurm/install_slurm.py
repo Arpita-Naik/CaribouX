@@ -1,5 +1,6 @@
 import subprocess
 import os
+import shutil
 from system_check.detect_os import OSDetector
 
 
@@ -77,10 +78,27 @@ class SlurmInstaller:
             raise Exception("Unsupported package manager.")
 
     # -----------------------------
-    # Enable Munge
+    # Enable Munge (Fedora Safe)
     # -----------------------------
     def enable_munge(self):
         print("==== Enabling Munge ====")
+
+        key_path = "/etc/munge/munge.key"
+
+        # Create munge key if missing
+        if not os.path.exists(key_path):
+            print("Munge key not found. Creating munge key...")
+
+            if shutil.which("create-munge-key"):
+                self.run(["sudo", "create-munge-key"])
+            elif shutil.which("mungekey"):
+                self.run(["sudo", "mungekey", "--create"])
+            else:
+                raise Exception("No munge key creation tool found.")
+
+            self.run(["sudo", "chown", "munge:munge", key_path])
+            self.run(["sudo", "chmod", "400", key_path])
+
         self.run(["sudo", "systemctl", "enable", "munge"])
         self.run(["sudo", "systemctl", "restart", "munge"])
 
@@ -101,7 +119,7 @@ class SlurmInstaller:
                 f"https://download.schedmd.com/slurm/{tar_file}"
             ])
 
-        # Clean previous source tree if exists
+        # Clean previous extracted source
         if os.path.exists(source_dir):
             print("==== Cleaning Old Source Tree ====")
             self.run(["sudo", "rm", "-rf", source_dir])
