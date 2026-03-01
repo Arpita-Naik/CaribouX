@@ -12,18 +12,18 @@ class SlurmRemover:
             if not ignore_error:
                 raise
 
-    
     def check_root(self):
         if os.geteuid() != 0:
             print("Run as root (sudo).")
             exit(1)
 
-    
     def detect_package_manager(self):
         if shutil.which("apt"):
             return "apt"
         elif shutil.which("dnf"):
             return "dnf"
+        elif shutil.which("yum"):
+            return "yum"
         else:
             return None
 
@@ -56,15 +56,37 @@ class SlurmRemover:
 
             self.run(["apt", "autoremove", "-y"], ignore_error=True)
 
-        elif pkg_manager == "dnf":
+        elif pkg_manager in ["dnf", "yum"]:
             self.run([
-                "dnf", "remove", "-y",
+                pkg_manager, "remove", "-y",
                 "slurm",
                 "munge",
                 "slurm-slurmctld",
                 "slurm-slurmd",
                 "slurm-slurmdbd"
             ], ignore_error=True)
+
+    def remove_source_install(self):
+        print("Removing source-installed Slurm...")
+
+        paths = [
+            "/usr/local/lib/slurm",
+            "/usr/local/sbin/slurmctld",
+            "/usr/local/sbin/slurmd",
+            "/usr/local/sbin/slurmdbd",
+            "/usr/local/bin/srun",
+            "/usr/local/share/slurm",
+            "/etc/systemd/system/slurmctld.service",
+            "/etc/systemd/system/slurmd.service",
+            "/run/slurm"
+        ]
+
+        for path in paths:
+            if os.path.exists(path):
+                if os.path.isdir(path):
+                    shutil.rmtree(path, ignore_errors=True)
+                else:
+                    os.remove(path)
 
     def remove_directories(self):
         print("Removing configuration directories...")
@@ -109,12 +131,13 @@ class SlurmRemover:
         else:
             print("Package manager not detected. Skipping package removal.")
 
+        self.remove_source_install()
         self.remove_directories()
         self.remove_users()
         self.reload_systemd()
 
         print("===== FULL HPC RESET COMPLETE =====")
-        print("You may reboot now.")
+        print("System ready for fresh installation.")
 
 if __name__ == "__main__":
     remover = SlurmRemover()
