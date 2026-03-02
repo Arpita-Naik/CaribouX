@@ -207,7 +207,7 @@ SelectType=select/cons_tres
 SchedulerType=sched/backfill
 
 NodeName={hostname} CPUs={cpu_count} State=UNKNOWN
-PartitionName=debug Nodes={hostname} Default=YES MaxTime=INFINITE State=UP
+PartitionName=caribou_node Nodes={hostname} Default=YES MaxTime=INFINITE State=UP
 """
 
         with open("/tmp/slurm.conf", "w") as f:

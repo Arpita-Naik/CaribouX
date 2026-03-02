@@ -1,30 +1,57 @@
 import subprocess
 import os
-from pathlib import Path
 
 
 class OpenMPIInstaller:
 
     def __init__(self):
-        # Default version (can override via env variable)
-        self.VERSION = os.getenv("OPENMPI_VERSION", "4.1.6")
+        self.install_dir = "/opt/openmpi"
+        self.src_dir = "/opt/openmpi_sources"
 
-        self.home = str(Path.home())
-        self.install_dir = f"{self.home}/hpc/openmpi"
-        self.src_dir = f"{self.home}/hpc_sources"
+        self.VERSION = self.find_working_version()
 
         self.tar_name = f"openmpi-{self.VERSION}.tar.gz"
         self.src_folder = f"openmpi-{self.VERSION}"
 
-    # -----------------------------
-    # Utility Runner
-    # -----------------------------
+    # -------------------------------------------------
+    # Try known recent versions (no scraping)
+    # -------------------------------------------------
+    def find_working_version(self):
+        print("Searching for downloadable OpenMPI version...")
+
+        # Add recent versions here (newest first)
+        candidate_versions = [
+            "5.0.3",
+            "5.0.2",
+            "5.0.1",
+            "4.1.6",
+            "4.1.5",
+            "4.1.4"
+        ]
+
+        base_url = "https://download.open-mpi.org/release/open-mpi"
+
+        for version in candidate_versions:
+            major_minor = ".".join(version.split(".")[:2])
+            url = f"{base_url}/v{major_minor}/openmpi-{version}.tar.gz"
+
+            print(f"Trying {version}...")
+
+            result = subprocess.run(
+                ["wget", "--spider", "-q", url]
+            )
+
+            if result.returncode == 0:
+                print(f"✔ Found working version: {version}")
+                return version
+
+        raise Exception("No downloadable OpenMPI version found.")
+
+    # -------------------------------------------------
     def run(self, command):
         subprocess.run(command, check=True)
 
-    # -----------------------------
-    # Detect Package Manager
-    # -----------------------------
+    # -------------------------------------------------
     def detect_package_manager(self):
         if subprocess.run(["which", "apt"], stdout=subprocess.DEVNULL).returncode == 0:
             return "apt"
@@ -33,123 +60,81 @@ class OpenMPIInstaller:
         else:
             raise Exception("Unsupported Linux distribution.")
 
-    # -----------------------------
-    # Install Dependencies
-    # -----------------------------
+    # -------------------------------------------------
     def install_dependencies(self, pkg_manager):
-        print("==== Installing Dependencies ====")
+        print("Installing build dependencies...")
 
         if pkg_manager == "apt":
-            self.run(["sudo", "apt", "update"])
-            self.run(["sudo", "apt", "install", "-y",
-                      "build-essential", "gcc", "g++", "make", "wget", "curl"])
+            self.run(["apt", "update"])
+            self.run([
+                "apt", "install", "-y",
+                "build-essential", "gcc", "g++",
+                "make", "wget"
+            ])
 
         elif pkg_manager == "dnf":
-            self.run(["sudo", "dnf", "install", "-y",
-                      "gcc", "gcc-c++", "make", "wget", "curl"])
+            self.run([
+                "dnf", "install", "-y",
+                "gcc", "gcc-c++", "make",
+                "wget"
+            ])
 
-    # -----------------------------
-    # Download Source
-    # -----------------------------
+    # -------------------------------------------------
     def download_source(self):
-        print("==== Downloading OpenMPI ====")
+        print("Downloading source...")
 
         os.makedirs(self.src_dir, exist_ok=True)
         os.chdir(self.src_dir)
 
-        if not os.path.exists(self.tar_name):
-            url = f"https://download.open-mpi.org/release/open-mpi/v4.1/{self.tar_name}"
-            self.run(["wget", url])
-        else:
-            print("Source already downloaded.")
+        major_minor = ".".join(self.VERSION.split(".")[:2])
+        url = f"https://download.open-mpi.org/release/open-mpi/v{major_minor}/{self.tar_name}"
 
-    # -----------------------------
-    # Build & Install
-    # -----------------------------
+        self.run(["wget", url])
+
+    # -------------------------------------------------
     def build_and_install(self):
-        print("==== Extracting ====")
-
+        print("Extracting...")
         os.chdir(self.src_dir)
-
-        if not os.path.exists(self.src_folder):
-            self.run(["tar", "-xf", self.tar_name])
-
+        self.run(["tar", "-xf", self.tar_name])
         os.chdir(self.src_folder)
 
-        print("==== Configuring ====")
+        print("Running ./configure...")
         self.run(["./configure", f"--prefix={self.install_dir}"])
 
-        print("==== Building ====")
+        print("Running make...")
         self.run(["make", f"-j{os.cpu_count()}"])
 
-        print("==== Installing ====")
+        print("Running make install...")
         self.run(["make", "install"])
 
-    # -----------------------------
-    # Update Environment
-    # -----------------------------
-    def update_environment(self):
-        bashrc = f"{self.home}/.bashrc"
+        print("Creating symlinks...")
+        self.run(["ln", "-sf", "/opt/openmpi/bin/mpirun", "/usr/local/bin/mpirun"])
+        self.run(["ln", "-sf", "/opt/openmpi/bin/mpicc", "/usr/local/bin/mpicc"])
 
-        if not os.path.exists(bashrc):
-            open(bashrc, "w").close()
-
-        with open(bashrc, "r") as f:
-            content = f.read()
-
-        if "hpc/openmpi/bin" not in content:
-            with open(bashrc, "a") as f:
-                f.write('\nexport PATH="$HOME/hpc/openmpi/bin:$PATH"\n')
-                f.write('export LD_LIBRARY_PATH="$HOME/hpc/openmpi/lib:$LD_LIBRARY_PATH"\n')
-
-            print("Environment variables added to ~/.bashrc")
-        else:
-            print("Environment already configured.")
-
-    # -----------------------------
-    # Verify Installation
-    # -----------------------------
+    # -------------------------------------------------
     def verify(self):
-        print("==== Verifying Installation ====")
+        result = subprocess.run(
+            ["mpirun", "--version"],
+            capture_output=True,
+            text=True
+        )
 
-        mpirun_path = f"{self.install_dir}/bin/mpirun"
-
-        if os.path.exists(mpirun_path):
-            result = subprocess.run(
-                [mpirun_path, "--version"],
-                capture_output=True,
-                text=True
-            )
-
-            if result.returncode == 0:
-                print("✔ OpenMPI Installed Successfully")
-                print(result.stdout.splitlines()[0])
-            else:
-                raise Exception("Verification failed.")
+        if result.returncode == 0:
+            print("✔ OpenMPI Installed Successfully")
+            print(result.stdout.splitlines()[0])
         else:
-            raise Exception("OpenMPI installation failed.")
+            raise Exception("Verification failed.")
 
-    # -----------------------------
-    # Main Install Flow
-    # -----------------------------
+    # -------------------------------------------------
     def install(self):
-
-        # Skip if already installed
-        if os.path.exists(f"{self.install_dir}/bin/mpirun"):
-            print("OpenMPI already installed.")
-            self.verify()
-            return
-
         pkg_manager = self.detect_package_manager()
         self.install_dependencies(pkg_manager)
         self.download_source()
         self.build_and_install()
-        self.update_environment()
         self.verify()
 
-        print("==== OpenMPI Installation Complete ====")
-        print("Run: source ~/.bashrc")
+        print("OpenMPI installation complete.")
+
 
 if __name__ == "__main__":
-    installer = OpenMPIInstaller()
-    installer.install()
+    OpenMPIInstaller().install()
