@@ -13,7 +13,7 @@ class PythonInstaller:
         self.install_dir = f"{self.home}/hpc/python"
         self.src_dir = f"{self.home}/hpc_sources"
 
-        # 🔥 Fetch latest version automatically
+        # Fetch latest valid Python version automatically
         self.VERSION = self.get_latest_python_version()
 
         self.tar_name = f"Python-{self.VERSION}.tar.xz"
@@ -30,12 +30,19 @@ class PythonInstaller:
 
         versions = re.findall(r'href="(\d+\.\d+\.\d+)/"', response.text)
 
-        # Sort properly by numeric value
-        versions.sort(key=lambda s: list(map(int, s.split("."))))
+        # Sort numerically (highest first)
+        versions.sort(key=lambda s: list(map(int, s.split("."))), reverse=True)
 
-        latest = versions[-1]
-        print(f"Latest Python version detected: {latest}")
-        return latest
+        # Verify tar file actually exists
+        for version in versions:
+            tar_url = f"https://www.python.org/ftp/python/{version}/Python-{version}.tar.xz"
+            check = requests.head(tar_url)
+
+            if check.status_code == 200:
+                print(f"Latest valid Python version detected: {version}")
+                return version
+
+        raise Exception("No valid Python version found.")
 
     # -----------------------------
     # Utility Runner
