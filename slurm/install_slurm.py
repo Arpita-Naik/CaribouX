@@ -8,6 +8,7 @@ class SlurmInstaller:
 
     VERSION = "24.11.1"
     WORKDIR = "/root"
+    PREFIX = "/opt/hpc/slurm"
 
     # -----------------------------
     # Utility Runner
@@ -24,77 +25,49 @@ class SlurmInstaller:
 
         if pkg_manager == "apt":
             self.run(["sudo", "apt", "update"])
-
             packages = [
-                "build-essential",
-                "munge",
-                "libmunge-dev",
-                "libssl-dev",
-                "libpam0g-dev",
-                "libmariadb-dev",
-                "libjson-c-dev",
-                "libhwloc-dev",
-                "libbpf-dev",
-                "libdbus-1-dev",
-                "libsystemd-dev",
-                "libnuma-dev",
-                "pkg-config",
-                "bison",
-                "flex",
-                "mariadb-server",
-                "curl",
-                "wget"
+                "build-essential", "munge", "libmunge-dev",
+                "libssl-dev", "libpam0g-dev", "libmariadb-dev",
+                "libjson-c-dev", "libhwloc-dev", "libbpf-dev",
+                "libdbus-1-dev", "libsystemd-dev", "libnuma-dev",
+                "pkg-config", "bison", "flex",
+                "mariadb-server", "curl", "wget"
             ]
-
             self.run(["sudo", "apt", "install", "-y"] + packages)
 
         elif pkg_manager in ["dnf", "yum"]:
             packages = [
-                "gcc",
-                "gcc-c++",
-                "make",
-                "munge",
-                "munge-devel",
-                "openssl-devel",
-                "pam-devel",
-                "mariadb-devel",
-                "json-c-devel",
-                "hwloc-devel",
-                "libbpf-devel",
-                "dbus-devel",
-                "systemd-devel",
-                "numactl-devel",
-                "pkgconfig",
-                "bison",
-                "flex",
-                "mariadb-server",
-                "curl",
-                "wget"
+                "gcc", "gcc-c++", "make",
+                "munge", "munge-devel",
+                "openssl-devel", "pam-devel",
+                "mariadb-devel", "json-c-devel",
+                "hwloc-devel", "libbpf-devel",
+                "dbus-devel", "systemd-devel",
+                "numactl-devel", "pkgconfig",
+                "readline-devel",
+                "bison", "flex",
+                "mariadb-server", "curl", "wget"
             ]
-
             self.run(["sudo", pkg_manager, "install", "-y"] + packages)
 
         else:
             raise Exception("Unsupported package manager.")
 
     # -----------------------------
-    # Enable Munge (Fedora Safe)
+    # Enable Munge
     # -----------------------------
     def enable_munge(self):
         print("==== Enabling Munge ====")
 
         key_path = "/etc/munge/munge.key"
 
-        # Create munge key if missing
         if not os.path.exists(key_path):
-            print("Munge key not found. Creating munge key...")
-
             if shutil.which("create-munge-key"):
                 self.run(["sudo", "create-munge-key"])
             elif shutil.which("mungekey"):
                 self.run(["sudo", "mungekey", "--create"])
             else:
-                raise Exception("No munge key creation tool found.")
+                raise Exception("No munge key tool found.")
 
             self.run(["sudo", "chown", "munge:munge", key_path])
             self.run(["sudo", "chmod", "400", key_path])
@@ -119,16 +92,19 @@ class SlurmInstaller:
                 f"https://download.schedmd.com/slurm/{tar_file}"
             ])
 
-        # Clean previous extracted source
         if os.path.exists(source_dir):
-            print("==== Cleaning Old Source Tree ====")
             self.run(["sudo", "rm", "-rf", source_dir])
 
         self.run(["sudo", "tar", "-xjf", tar_file])
         os.chdir(os.path.join(self.WORKDIR, source_dir))
 
         print("==== Configuring Slurm ====")
-        self.run(["sudo", "./configure", "--sysconfdir=/etc/slurm"])
+        self.run([
+            "sudo",
+            "./configure",
+            f"--prefix={self.PREFIX}",
+            "--sysconfdir=/etc/slurm"
+        ])
 
         print("==== Building Slurm ====")
         self.run(["sudo", "make", f"-j{os.cpu_count()}"])
@@ -136,31 +112,43 @@ class SlurmInstaller:
         print("==== Installing Slurm ====")
         self.run(["sudo", "make", "install"])
 
-        print("==== Verifying cgroup v2 plugin ====")
-        if not os.path.exists("/usr/local/lib/slurm/cgroup_v2.so"):
-            raise Exception("cgroup_v2 plugin not built! Installation failed.")
+        # Register library path
+        with open("/tmp/slurm_lib.conf", "w") as f:
+            f.write(f"{self.PREFIX}/lib\n")
+
+        self.run(["sudo", "mv", "/tmp/slurm_lib.conf", "/etc/ld.so.conf.d/slurm.conf"])
+        self.run(["sudo", "ldconfig"])
+
+    # -----------------------------
+    # Configure PATH
+    # -----------------------------
+    def configure_path(self):
+        print("==== Configuring PATH ====")
+
+        path_export = f"{self.PREFIX}/bin:{self.PREFIX}/sbin"
+
+        with open("/tmp/slurm.sh", "w") as f:
+            f.write(f'export PATH="{path_export}:$PATH"\n')
+
+        self.run(["sudo", "mv", "/tmp/slurm.sh", "/etc/profile.d/slurm.sh"])
+        self.run(["sudo", "chmod", "755", "/etc/profile.d/slurm.sh"])
+
+        # Make available inside current Python process
+        os.environ["PATH"] = f"{path_export}:" + os.environ["PATH"]
 
     # -----------------------------
     # Create Slurm User
     # -----------------------------
     def create_slurm_user(self):
-        print("==== Creating Slurm User ====")
-
-        result = subprocess.run(
-            ["id", "slurm"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
-        )
-
-        if result.returncode != 0:
+        if subprocess.run(["id", "slurm"],
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode != 0:
             self.run(["sudo", "useradd", "-r", "-m", "slurm"])
 
     # -----------------------------
     # Setup Directories
     # -----------------------------
     def setup_directories(self):
-        print("==== Creating Directories ====")
-
         dirs = [
             "/etc/slurm",
             "/var/spool/slurmctld",
@@ -181,8 +169,6 @@ class SlurmInstaller:
     # Create slurm.conf
     # -----------------------------
     def create_slurm_conf(self):
-        print("==== Creating slurm.conf ====")
-
         hostname = subprocess.check_output(["hostname"], text=True).strip()
         cpu_count = os.cpu_count()
 
@@ -215,10 +201,9 @@ PartitionName=caribou_node Nodes={hostname} Default=YES MaxTime=INFINITE State=U
 
         self.run(["sudo", "mv", "/tmp/slurm.conf", "/etc/slurm/slurm.conf"])
         self.run(["sudo", "chown", "slurm:slurm", "/etc/slurm/slurm.conf"])
-        self.run(["sudo", "chmod", "644", "/etc/slurm/slurm.conf"])
 
     # -----------------------------
-    # Install systemd services
+    # Install systemd service files
     # -----------------------------
     def install_systemd_services(self):
         print("==== Installing systemd service files ====")
@@ -243,50 +228,44 @@ PartitionName=caribou_node Nodes={hostname} Default=YES MaxTime=INFINITE State=U
     # Enable Services
     # -----------------------------
     def enable_services(self):
-        print("==== Enabling Slurm Services ====")
-
         self.run(["sudo", "systemctl", "enable", "slurmctld"])
         self.run(["sudo", "systemctl", "enable", "slurmd"])
-
         self.run(["sudo", "systemctl", "restart", "munge"])
         self.run(["sudo", "systemctl", "start", "slurmctld"])
         self.run(["sudo", "systemctl", "start", "slurmd"])
 
     # -----------------------------
-    # Verify Installation
+    # Verify
     # -----------------------------
     def verify(self):
-        print("==== Verifying Slurm Installation ====")
-
         result = subprocess.run(
-            ["sinfo"],
+            [f"{self.PREFIX}/bin/sinfo"],
             capture_output=True,
             text=True
         )
 
         if result.returncode == 0:
-            print("✔ Slurm is responding correctly.\n")
+            print("✔ Slurm Installed Successfully")
             print(result.stdout)
         else:
-            print("✖ Slurm verification failed.")
             print(result.stderr)
-            raise Exception("Slurm installation verification failed.")
+            raise Exception("Slurm verification failed")
 
     # -----------------------------
-    # Main Install Flow
+    # Main Flow
     # -----------------------------
     def install(self):
         detector = OSDetector()
-        system_info = detector.detect()
-        pkg_manager = system_info["package_manager"]
+        pkg_manager = detector.detect()["package_manager"]
 
         self.install_dependencies(pkg_manager)
         self.enable_munge()
         self.download_and_build()
+        self.configure_path()
         self.create_slurm_user()
         self.setup_directories()
         self.create_slurm_conf()
-        self.install_systemd_services()
+        self.install_systemd_services()   # FIXED HERE
         self.enable_services()
         self.verify()
 

@@ -1,144 +1,125 @@
-import subprocess
 import os
-import shutil
-
-
+import subprocess
 class SlurmRemover:
 
+    PREFIX = "/opt/hpc/slurm"
+
+    # -----------------------------
+    # Utility Runner
+    # -----------------------------
     def run(self, command, ignore_error=False):
+        print("Running:", " ".join(command))
         try:
-            subprocess.run(command, check=not ignore_error)
+            subprocess.run(command, check=True)
         except subprocess.CalledProcessError:
             if not ignore_error:
                 raise
 
-    def check_root(self):
-        if os.geteuid() != 0:
-            print("Run as root (sudo).")
-            exit(1)
-
-    def detect_package_manager(self):
-        if shutil.which("apt"):
-            return "apt"
-        elif shutil.which("dnf"):
-            return "dnf"
-        elif shutil.which("yum"):
-            return "yum"
-        else:
-            return None
-
+    # -----------------------------
+    # Stop & Disable Services
+    # -----------------------------
     def stop_services(self):
-        print("Stopping services...")
+        print("==== Stopping Slurm Services ====")
 
-        services = [
-            "slurmctld",
-            "slurmd",
-            "slurmdbd",
-            "munge"
-        ]
+        services = ["slurmctld", "slurmd", "munge"]
 
         for service in services:
-            self.run(["systemctl", "stop", service], ignore_error=True)
-            self.run(["systemctl", "disable", service], ignore_error=True)
+            self.run(["sudo", "systemctl", "stop", service], ignore_error=True)
+            self.run(["sudo", "systemctl", "disable", service], ignore_error=True)
 
-    def remove_packages(self, pkg_manager):
-        print("Removing Slurm and Munge packages...")
+    # -----------------------------
+    # Remove systemd service files
+    # -----------------------------
+    def remove_service_files(self):
+        print("==== Removing systemd Service Files ====")
 
-        if pkg_manager == "apt":
-            self.run([
-                "apt", "purge", "-y",
-                "slurm-wlm",
-                "munge",
-                "slurmctld",
-                "slurmd",
-                "slurmdbd"
-            ], ignore_error=True)
+        service_files = [
+            "/etc/systemd/system/slurmctld.service",
+            "/etc/systemd/system/slurmd.service"
+        ]
 
-            self.run(["apt", "autoremove", "-y"], ignore_error=True)
+        for file in service_files:
+            if os.path.exists(file):
+                self.run(["sudo", "rm", "-f", file])
 
-        elif pkg_manager in ["dnf", "yum"]:
-            self.run([
-                pkg_manager, "remove", "-y",
-                "slurm",
-                "munge",
-                "slurm-slurmctld",
-                "slurm-slurmd",
-                "slurm-slurmdbd"
-            ], ignore_error=True)
+        self.run(["sudo", "systemctl", "daemon-reload"])
 
-    def remove_source_install(self):
-        print("Removing source-installed Slurm...")
+    # -----------------------------
+    # Remove Installation Directory
+    # -----------------------------
+    def remove_installation(self):
+        print("==== Removing Slurm Installation Directory ====")
+
+        if os.path.exists(self.PREFIX):
+            self.run(["sudo", "rm", "-rf", self.PREFIX])
+
+    # -----------------------------
+    # Remove Runtime & Config Files
+    # -----------------------------
+    def remove_runtime_files(self):
+        print("==== Removing Slurm Runtime Files ====")
 
         paths = [
-            "/usr/local/lib/slurm",
-            "/usr/local/sbin/slurmctld",
-            "/usr/local/sbin/slurmd",
-            "/usr/local/sbin/slurmdbd",
-            "/usr/local/bin/srun",
-            "/usr/local/share/slurm",
-            "/etc/systemd/system/slurmctld.service",
-            "/etc/systemd/system/slurmd.service",
+            "/etc/slurm",
+            "/var/spool/slurmctld",
+            "/var/spool/slurmd",
+            "/var/log/slurm",
             "/run/slurm"
         ]
 
         for path in paths:
             if os.path.exists(path):
-                if os.path.isdir(path):
-                    shutil.rmtree(path, ignore_errors=True)
-                else:
-                    os.remove(path)
+                self.run(["sudo", "rm", "-rf", path])
 
-    def remove_directories(self):
-        print("Removing configuration directories...")
+    # -----------------------------
+    # Remove PATH Profile Script
+    # -----------------------------
+    def remove_profile(self):
+        print("==== Removing PATH Configuration ====")
 
-        paths = [
-            "/etc/slurm",
-            "/etc/munge",
-            "/var/lib/munge",
-            "/var/log/munge",
-            "/run/munge",
-            "/var/spool/slurmctld",
-            "/var/spool/slurmd"
-        ]
+        profile_file = "/etc/profile.d/slurm.sh"
 
-        for path in paths:
-            if os.path.exists(path):
-                shutil.rmtree(path, ignore_errors=True)
+        if os.path.exists(profile_file):
+            self.run(["sudo", "rm", "-f", profile_file])
 
-    def remove_users(self):
-        print("Removing users...")
+    # -----------------------------
+    # Remove ldconfig Entry
+    # -----------------------------
+    def remove_ldconfig(self):
+        print("==== Cleaning Linker Cache ====")
 
-        users = ["slurm", "munge"]
+        conf_file = "/etc/ld.so.conf.d/slurm.conf"
 
-        for user in users:
-            self.run(["userdel", user], ignore_error=True)
+        if os.path.exists(conf_file):
+            self.run(["sudo", "rm", "-f", conf_file])
 
-    def reload_systemd(self):
-        print("Reloading systemd...")
-        self.run(["systemctl", "daemon-reload"], ignore_error=True)
+        self.run(["sudo", "ldconfig"], ignore_error=True)
 
+    # -----------------------------
+    # Remove Slurm User
+    # -----------------------------
+    def remove_slurm_user(self):
+        print("==== Removing Slurm User ====")
+
+        self.run(["sudo", "userdel", "-r", "slurm"], ignore_error=True)
+
+    # -----------------------------
+    # Main Remove Flow
+    # -----------------------------
     def remove(self):
-        print("===== FULL HPC RESET START =====")
-
-        self.check_root()
-
-        pkg_manager = self.detect_package_manager()
-
         self.stop_services()
+        self.remove_service_files()
+        self.remove_installation()
+        self.remove_runtime_files()
+        self.remove_profile()
+        self.remove_ldconfig()
+        self.remove_slurm_user()
 
-        if pkg_manager:
-            self.remove_packages(pkg_manager)
-        else:
-            print("Package manager not detected. Skipping package removal.")
+        print("==== Slurm Fully Removed (/opt/hpc/slurm version) ====")
 
-        self.remove_source_install()
-        self.remove_directories()
-        self.remove_users()
-        self.reload_systemd()
-
-        print("===== FULL HPC RESET COMPLETE =====")
-        print("System ready for fresh installation.")
 
 if __name__ == "__main__":
     remover = SlurmRemover()
     remover.remove()
+
+

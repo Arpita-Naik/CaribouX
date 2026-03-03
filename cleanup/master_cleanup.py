@@ -1,11 +1,10 @@
 import os
 import sys
 
-# Import your modules
-from modules.remove_python import PythonRemover
-from modules.remove_openmpi import OpenMPIRemover
-from modules.remove_gcc import GCCRemover
-from slurm.remove_slurm import SlurmRemover
+from .remove_python_env import PythonRemover
+from .remove_openmpi import OpenMPIRemover
+from .remove_gcc import GCCRemover
+from .remove_slurm import SlurmRemover
 
 
 class HPCCleanup:
