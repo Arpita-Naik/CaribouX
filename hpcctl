@@ -23,7 +23,7 @@ Cleanup:
   hpcctl --cleanup all
 
 Other:
-  hpcctl --setup
+  hpcctl --master_setup
   hpcctl --help
 """)
 
@@ -38,8 +38,8 @@ def main():
         show_help()
         return
 
-    if sys.argv[1] == "--setup":
-        run_module("master_setup.py", sudo=True)
+    if sys.argv[1] == "--master_setup":
+        run_module("master_setup", sudo=True)
 
     elif sys.argv[1] == "--module":
         if len(sys.argv) < 3:
