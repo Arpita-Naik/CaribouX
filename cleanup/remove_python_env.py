@@ -12,21 +12,15 @@ class PythonRemover:
         self.src_dir = f"{self.home}/hpc_sources"
         self.bashrc = f"{self.home}/.bashrc"
 
-    # -----------------------------
-    # Remove Installation Directory
-    # -----------------------------
     def remove_installation(self):
         print("Removing Python installation...")
 
         if os.path.exists(self.install_dir):
-            shutil.rmtree(self.install_dir, ignore_errors=True)
+            shutil.rmtree(self.install_dir)
             print("✔ Removed install directory.")
         else:
             print("Install directory not found. Skipping.")
 
-    # -----------------------------
-    # Remove Source Files
-    # -----------------------------
     def remove_sources(self):
         if not os.path.exists(self.src_dir):
             return
@@ -43,9 +37,6 @@ class PythonRemover:
                     os.remove(path)
                     print(f"✔ Removed tar file: {item}")
 
-    # -----------------------------
-    # Clean PATH from .bashrc
-    # -----------------------------
     def clean_bashrc(self):
         if not os.path.exists(self.bashrc):
             return
@@ -60,9 +51,16 @@ class PythonRemover:
 
         print("✔ Removed PATH entry from ~/.bashrc")
 
-    # -----------------------------
-    # Main Flow
-    # -----------------------------
+    def verify(self):
+
+
+        python_path = f"{self.install_dir}/bin/python3"
+
+        if not os.path.exists(python_path):
+            print("✔ Python successfully removed")
+        else:
+            print("⚠ Python still exists")
+
     def remove(self):
         print("===== Removing Python (HPC Version) =====")
 

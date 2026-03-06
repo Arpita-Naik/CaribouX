@@ -16,9 +16,6 @@ class GCCInstaller:
         self.tar_name = f"gcc-{self.VERSION}.tar.gz"
         self.src_folder = f"gcc-{self.VERSION}"
 
-    # -----------------------------
-    # Fetch Latest GCC Version
-    # -----------------------------
     def get_latest_gcc_version(self):
         print("Fetching latest GCC version...")
 
@@ -33,15 +30,10 @@ class GCCInstaller:
         print(f"Latest GCC version detected: {latest}")
         return latest
 
-    # -----------------------------
-    # Utility Runner
-    # -----------------------------
     def run(self, command):
         subprocess.run(command, check=True)
 
-    # -----------------------------
-    # Detect Package Manager
-    # -----------------------------
+
     def detect_package_manager(self):
         if subprocess.run(["which", "apt"], stdout=subprocess.DEVNULL).returncode == 0:
             return "apt"
@@ -50,9 +42,7 @@ class GCCInstaller:
         else:
             raise Exception("Unsupported Linux distribution.")
 
-    # -----------------------------
-    # Install Build Dependencies
-    # -----------------------------
+
     def install_dependencies(self, pkg_manager):
         print("Installing GCC build dependencies...")
 
@@ -81,9 +71,6 @@ class GCCInstaller:
                 "curl"
             ])
 
-    # -----------------------------
-    # Download Source
-    # -----------------------------
     def download_source(self):
         print("Downloading GCC source...")
 
@@ -96,9 +83,6 @@ class GCCInstaller:
         else:
             print("Source already downloaded.")
 
-    # -----------------------------
-    # Build & Install
-    # -----------------------------
     def build_and_install(self):
         print("Extracting GCC...")
 
@@ -130,9 +114,7 @@ class GCCInstaller:
         print("Installing GCC...")
         self.run(["make", "install"])
 
-    # -----------------------------
-    # Update PATH
-    # -----------------------------
+
     def update_environment(self):
         bashrc = f"{self.home}/.bashrc"
 
@@ -149,9 +131,6 @@ class GCCInstaller:
         else:
             print("PATH already configured.")
 
-    # -----------------------------
-    # Verify Installation
-    # -----------------------------
     def verify(self):
         print("Verifying GCC installation...")
 
@@ -172,9 +151,6 @@ class GCCInstaller:
         else:
             raise Exception("GCC installation failed.")
 
-    # -----------------------------
-    # Main Install Flow
-    # -----------------------------
     def install(self):
 
         if os.path.exists(f"{self.install_dir}/bin/gcc"):

@@ -4,9 +4,6 @@ class SlurmRemover:
 
     PREFIX = "/opt/hpc/slurm"
 
-    # -----------------------------
-    # Utility Runner
-    # -----------------------------
     def run(self, command, ignore_error=False):
         print("Running:", " ".join(command))
         try:
@@ -15,9 +12,6 @@ class SlurmRemover:
             if not ignore_error:
                 raise
 
-    # -----------------------------
-    # Stop & Disable Services
-    # -----------------------------
     def stop_services(self):
         print("==== Stopping Slurm Services ====")
 
@@ -27,9 +21,6 @@ class SlurmRemover:
             self.run(["sudo", "systemctl", "stop", service], ignore_error=True)
             self.run(["sudo", "systemctl", "disable", service], ignore_error=True)
 
-    # -----------------------------
-    # Remove systemd service files
-    # -----------------------------
     def remove_service_files(self):
         print("==== Removing systemd Service Files ====")
 
@@ -44,18 +35,22 @@ class SlurmRemover:
 
         self.run(["sudo", "systemctl", "daemon-reload"])
 
-    # -----------------------------
-    # Remove Installation Directory
-    # -----------------------------
+    def remove_command_symlinks(self):
+        print("==== Removing Slurm command symlinks ====")
+        binaries = ["sinfo","squeue","sbatch","scancel","scontrol"]
+        for cmd in binaries:
+            link = f"/usr/local/bin/{cmd}"
+            if os.path.islink(link):
+                self.run(["sudo", "rm", "-f", link])
+
+
     def remove_installation(self):
         print("==== Removing Slurm Installation Directory ====")
 
         if os.path.exists(self.PREFIX):
             self.run(["sudo", "rm", "-rf", self.PREFIX])
 
-    # -----------------------------
-    # Remove Runtime & Config Files
-    # -----------------------------
+
     def remove_runtime_files(self):
         print("==== Removing Slurm Runtime Files ====")
 
@@ -71,9 +66,6 @@ class SlurmRemover:
             if os.path.exists(path):
                 self.run(["sudo", "rm", "-rf", path])
 
-    # -----------------------------
-    # Remove PATH Profile Script
-    # -----------------------------
     def remove_profile(self):
         print("==== Removing PATH Configuration ====")
 
@@ -82,9 +74,6 @@ class SlurmRemover:
         if os.path.exists(profile_file):
             self.run(["sudo", "rm", "-f", profile_file])
 
-    # -----------------------------
-    # Remove ldconfig Entry
-    # -----------------------------
     def remove_ldconfig(self):
         print("==== Cleaning Linker Cache ====")
 
@@ -95,24 +84,34 @@ class SlurmRemover:
 
         self.run(["sudo", "ldconfig"], ignore_error=True)
 
-    # -----------------------------
-    # Remove Slurm User
-    # -----------------------------
+    def remove_munge(self):
+        print("==== Removing Munge Authentication ====")
+        paths = [
+            "/etc/munge/munge.key",
+            "/var/run/munge",
+            "/var/lib/munge",
+            "/var/log/munge"
+            ]
+        for path in paths:
+            if os.path.exists(path):
+                self.run(["sudo", "rm", "-rf", path])
+        self.run(["sudo", "apt", "remove", "-y", "munge", "libmunge-dev"], ignore_error=True)
+        self.run(["sudo", "apt", "autoremove", "-y"], ignore_error=True)
+
     def remove_slurm_user(self):
         print("==== Removing Slurm User ====")
 
         self.run(["sudo", "userdel", "-r", "slurm"], ignore_error=True)
 
-    # -----------------------------
-    # Main Remove Flow
-    # -----------------------------
     def remove(self):
         self.stop_services()
         self.remove_service_files()
+        self.remove_command_symlinks()
         self.remove_installation()
         self.remove_runtime_files()
         self.remove_profile()
         self.remove_ldconfig()
+        self.remove_munge()
         self.remove_slurm_user()
 
         print("==== Slurm Fully Removed (/opt/hpc/slurm version) ====")

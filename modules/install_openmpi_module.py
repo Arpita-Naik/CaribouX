@@ -13,13 +13,10 @@ class OpenMPIInstaller:
         self.tar_name = f"openmpi-{self.VERSION}.tar.gz"
         self.src_folder = f"openmpi-{self.VERSION}"
 
-    # -------------------------------------------------
-    # Try known recent versions (no scraping)
-    # -------------------------------------------------
+ 
     def find_working_version(self):
         print("Searching for downloadable OpenMPI version...")
 
-        # Add recent versions here (newest first)
         candidate_versions = [
             "5.0.3",
             "5.0.2",
@@ -47,11 +44,10 @@ class OpenMPIInstaller:
 
         raise Exception("No downloadable OpenMPI version found.")
 
-    # -------------------------------------------------
+  
     def run(self, command):
         subprocess.run(command, check=True)
 
-    # -------------------------------------------------
     def detect_package_manager(self):
         if subprocess.run(["which", "apt"], stdout=subprocess.DEVNULL).returncode == 0:
             return "apt"
@@ -60,7 +56,6 @@ class OpenMPIInstaller:
         else:
             raise Exception("Unsupported Linux distribution.")
 
-    # -------------------------------------------------
     def install_dependencies(self, pkg_manager):
         print("Installing build dependencies...")
 
@@ -79,7 +74,6 @@ class OpenMPIInstaller:
                 "wget"
             ])
 
-    # -------------------------------------------------
     def download_source(self):
         print("Downloading source...")
 
@@ -91,7 +85,6 @@ class OpenMPIInstaller:
 
         self.run(["wget", url])
 
-    # -------------------------------------------------
     def build_and_install(self):
         print("Extracting...")
         os.chdir(self.src_dir)
@@ -111,7 +104,6 @@ class OpenMPIInstaller:
         self.run(["ln", "-sf", "/opt/openmpi/bin/mpirun", "/usr/local/bin/mpirun"])
         self.run(["ln", "-sf", "/opt/openmpi/bin/mpicc", "/usr/local/bin/mpicc"])
 
-    # -------------------------------------------------
     def verify(self):
         result = subprocess.run(
             ["mpirun", "--version"],
@@ -125,7 +117,6 @@ class OpenMPIInstaller:
         else:
             raise Exception("Verification failed.")
 
-    # -------------------------------------------------
     def install(self):
         pkg_manager = self.detect_package_manager()
         self.install_dependencies(pkg_manager)

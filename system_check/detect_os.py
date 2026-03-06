@@ -1,6 +1,5 @@
 import os
 
-
 class OSDetector:
     def __init__(self):
         self.os_name = None
@@ -33,7 +32,6 @@ class OSDetector:
         if self.os_id in ["ubuntu", "debian"]:
             self.package_manager = "apt"
         elif self.os_id in ["centos", "rhel", "fedora", "rocky", "almalinux"]:
-            # Prefer dnf, fallback handled later if needed
             self.package_manager = "dnf"
         else:
             raise Exception("Unsupported OS")
@@ -46,3 +44,11 @@ class OSDetector:
             "os_id": self.os_id,
             "package_manager": self.package_manager
         }
+
+if __name__ == "__main__":
+    detector = OSDetector()
+    info = detector.detect()
+
+    print("\nDetected System Information:")
+    for key, value in info.items():
+        print(f"{key}: {value}")

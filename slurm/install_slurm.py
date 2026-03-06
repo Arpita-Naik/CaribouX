@@ -134,8 +134,25 @@ class SlurmInstaller:
         self.run(["sudo", "chmod", "755", "/etc/profile.d/slurm.sh"])
 
         # Make available inside current Python process
+        #os.environ["PATH"] = f"{path_export}:" + os.environ["PATH"]
+        bashrc = os.path.expanduser("~/.bashrc")
+        line = f'export PATH="{path_export}:$PATH"'
+        with open(bashrc, "r") as f:
+            if line not in f.read():
+                with open(bashrc, "a") as f2:
+                    f2.write(f"\n# Slurm PATH\n{line}\n")
         os.environ["PATH"] = f"{path_export}:" + os.environ["PATH"]
+       
 
+    def create_command_symlinks(self):
+        print("==== Creating Slurm command symlinks ====")
+        binaries = ["sinfo","squeue","sbatch","scancel","scontrol"]
+        for cmd in binaries:
+            target = f"{self.PREFIX}/bin/{cmd}"
+            link = f"/usr/local/bin/{cmd}"
+            if os.path.exists(target):
+                if not os.path.exists(link):
+                    self.run(["sudo", "ln", "-s", target, link])
     # -----------------------------
     # Create Slurm User
     # -----------------------------
@@ -262,6 +279,7 @@ PartitionName=caribou_node Nodes={hostname} Default=YES MaxTime=INFINITE State=U
         self.enable_munge()
         self.download_and_build()
         self.configure_path()
+        self.create_command_symlinks()
         self.create_slurm_user()
         self.setup_directories()
         self.create_slurm_conf()

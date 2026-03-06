@@ -11,9 +11,6 @@ class GCCRemover:
         self.src_dir = f"{self.home}/hpc_sources"
         self.bashrc = f"{self.home}/.bashrc"
 
-    # -----------------------------
-    # Remove Installation Directory
-    # -----------------------------
     def remove_installation(self):
         print("Removing GCC installation...")
 
@@ -23,9 +20,6 @@ class GCCRemover:
         else:
             print("Install directory not found. Skipping.")
 
-    # -----------------------------
-    # Remove Source Files
-    # -----------------------------
     def remove_sources(self):
         if not os.path.exists(self.src_dir):
             return
@@ -42,9 +36,6 @@ class GCCRemover:
                     os.remove(path)
                     print(f"✔ Removed tar file: {item}")
 
-    # -----------------------------
-    # Clean PATH from .bashrc
-    # -----------------------------
     def clean_bashrc(self):
         if not os.path.exists(self.bashrc):
             return
@@ -59,9 +50,7 @@ class GCCRemover:
 
         print("✔ Removed GCC PATH entry from ~/.bashrc")
 
-    # -----------------------------
-    # Main Flow
-    # -----------------------------
+
     def remove(self):
         print("===== Removing GCC (HPC Version) =====")
 

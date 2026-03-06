@@ -8,7 +8,6 @@ class OpenMPIRemover:
         self.install_dir = "/opt/openmpi"
         self.src_dir = "/opt/openmpi_sources"
 
-    # -----------------------------
     def remove_installation(self):
         print("Removing /opt OpenMPI installation...")
 
@@ -18,7 +17,7 @@ class OpenMPIRemover:
         else:
             print("/opt/openmpi not found. Skipping.")
 
-    # -----------------------------
+
     def remove_sources(self):
         if os.path.exists(self.src_dir):
             shutil.rmtree(self.src_dir, ignore_errors=True)
@@ -26,7 +25,6 @@ class OpenMPIRemover:
         else:
             print("/opt/openmpi_sources not found.")
 
-    # -----------------------------
     def remove_symlinks(self):
         print("Removing symlinks...")
 
@@ -40,7 +38,6 @@ class OpenMPIRemover:
                 os.remove(path)
                 print(f"✔ Removed {path}")
 
-    # -----------------------------
     def remove(self):
         print("===== Removing System OpenMPI =====")
 

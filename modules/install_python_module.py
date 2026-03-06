@@ -13,15 +13,12 @@ class PythonInstaller:
         self.install_dir = f"{self.home}/hpc/python"
         self.src_dir = f"{self.home}/hpc_sources"
 
-        # Fetch latest valid Python version automatically
         self.VERSION = self.get_latest_python_version()
 
         self.tar_name = f"Python-{self.VERSION}.tar.xz"
         self.src_folder = f"Python-{self.VERSION}"
 
-    # -----------------------------
-    # Fetch Latest Python Version
-    # -----------------------------
+
     def get_latest_python_version(self):
         print("Fetching latest Python version...")
 
@@ -30,10 +27,8 @@ class PythonInstaller:
 
         versions = re.findall(r'href="(\d+\.\d+\.\d+)/"', response.text)
 
-        # Sort numerically (highest first)
         versions.sort(key=lambda s: list(map(int, s.split("."))), reverse=True)
 
-        # Verify tar file actually exists
         for version in versions:
             tar_url = f"https://www.python.org/ftp/python/{version}/Python-{version}.tar.xz"
             check = requests.head(tar_url)
@@ -44,15 +39,9 @@ class PythonInstaller:
 
         raise Exception("No valid Python version found.")
 
-    # -----------------------------
-    # Utility Runner
-    # -----------------------------
     def run(self, command):
         subprocess.run(command, check=True)
 
-    # -----------------------------
-    # Install Build Dependencies
-    # -----------------------------
     def install_dependencies(self, pkg_manager):
         print("==== Installing Build Dependencies ====")
 
@@ -97,9 +86,6 @@ class PythonInstaller:
         else:
             raise Exception("Unsupported package manager.")
 
-    # -----------------------------
-    # Download Source
-    # -----------------------------
     def download_source(self):
         print("==== Downloading Python Source ====")
 
@@ -112,9 +98,6 @@ class PythonInstaller:
         else:
             print("Source already downloaded.")
 
-    # -----------------------------
-    # Build & Install
-    # -----------------------------
     def build_and_install(self):
         print("==== Extracting Source ====")
 
@@ -138,9 +121,6 @@ class PythonInstaller:
         print("==== Installing Python ====")
         self.run(["make", "install"])
 
-    # -----------------------------
-    # Update PATH
-    # -----------------------------
     def update_bashrc(self):
         bashrc_path = f"{self.home}/.bashrc"
 
@@ -158,9 +138,6 @@ class PythonInstaller:
         else:
             print("PATH already configured.")
 
-    # -----------------------------
-    # Verification
-    # -----------------------------
     def verify(self):
         print("==== Verifying Python Installation ====")
 
@@ -180,9 +157,7 @@ class PythonInstaller:
         else:
             raise Exception("Python installation failed.")
 
-    # -----------------------------
-    # Main Install Flow
-    # -----------------------------
+
     def install(self):
         detector = OSDetector()
         system_info = detector.detect()
