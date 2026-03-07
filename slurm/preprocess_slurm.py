@@ -1,5 +1,6 @@
 import subprocess
 import shutil
+import os
 
 class SlurmPreprocessor:
 
@@ -12,7 +13,6 @@ class SlurmPreprocessor:
         if os.path.exists(slurm_path):
             return True
         return False
-        #return shutil.which(command) is not None
 
     def is_service_active(self, service):
         """Check if a systemd service is active"""
