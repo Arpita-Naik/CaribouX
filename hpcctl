@@ -4,6 +4,7 @@ import sys
 import subprocess
 import os
 
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def show_help():
@@ -69,7 +70,7 @@ def main():
         if target == "python":
             run_module("cleanup.remove_python_env")
         elif target == "openmpi":
-            run_module("cleanup.remove_openmpi")
+            run_module("cleanup.remove_openmpi",sudo=True)
         elif target == "slurm":
             run_module("cleanup.remove_slurm", sudo=True)
         elif target == "all":

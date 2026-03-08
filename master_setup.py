@@ -8,6 +8,7 @@ from slurm.preprocess_slurm import SlurmPreprocessor
 from slurm.install_slurm import SlurmInstaller
 from modules.install_python_module import PythonInstaller
 from modules.install_openmpi_module import OpenMPIInstaller
+from cleanup.master_cleanup import HPCCleanup
 
 
 class HPCFramework:
@@ -22,7 +23,7 @@ class HPCFramework:
 
         if subprocess.run(
             ["systemctl", "is-active", "--quiet", "munge"]
-        ).returncode != 0:
+        ).returncode!= 0:
             subprocess.run(["systemctl", "restart", "munge"])
 
         if subprocess.run(
@@ -49,13 +50,45 @@ class HPCFramework:
         else:
             print("Slurm installed but not responding.")
 
+    '''def submit_job(self):
+        print("Submitting Slurm Job...")
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        job_file = os.path.join(base_dir, "se.sh")
+
+        if not os.path.exists(job_file):
+            print("Job file se.sh not found in current directory.")
+            return
+
+        result = subprocess.run(
+            ["sbatch", job_file],
+            capture_output=True,
+            text=True
+        )
+
+        if result.returncode == 0:
+            print("✔ Job Submitted Successfully")
+            print(result.stdout)
+        else:
+            print("Job submission failed.")
+            print(result.stderr)
+
+    def run_cleanup(self):
+        print("Running Master Cleanup...")
+
+        cleaner = HPCCleanup()
+        cleaner.cleanup()
+
+        print("✔ Cleanup completed.")'''
+
     def setup(self):
+
         print("===== HPC FRAMEWORK START =====")
 
         self.check_root()
 
         detector = OSDetector()
         detector.detect()
+
         print("===== OS CHECK COMPLETE =====")
 
         preprocessor = SlurmPreprocessor()
@@ -74,11 +107,12 @@ class HPCFramework:
             print("Unknown Slurm status.")
             sys.exit(1)
 
+        print("--------------------------------")
         self.verify_munge()
 
-        print("--------------------------------")
-        print("Setting up Python...")
-        PythonInstaller().install()
+        #print("--------------------------------")
+        #print("Setting up Python...")
+        #PythonInstaller().install()
 
         print("--------------------------------")
         print("Setting up OpenMPI...")
@@ -87,6 +121,14 @@ class HPCFramework:
         print("--------------------------------")
 
         self.verify_slurm()
+
+        print("--------------------------------")
+
+        #self.submit_job()
+
+        print("--------------------------------")
+
+        #self.run_cleanup()
 
         print("===== HPC FRAMEWORK SETUP COMPLETE =====")
 

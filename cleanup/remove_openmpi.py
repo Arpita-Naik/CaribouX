@@ -1,12 +1,18 @@
 import os
 import shutil
-
-
+import sys
+import subprocess
 class OpenMPIRemover:
 
     def __init__(self):
         self.install_dir = "/opt/openmpi"
         self.src_dir = "/opt/openmpi_sources"
+
+    def ensure_root(self):
+        if os.geteuid() != 0:
+            print("Root privileges required. Re-running with sudo...")
+            subprocess.call(["sudo", "python3"] + sys.argv)
+            sys.exit()
 
     def remove_installation(self):
         print("Removing /opt OpenMPI installation...")
@@ -30,15 +36,19 @@ class OpenMPIRemover:
 
         paths = [
             "/usr/local/bin/mpirun",
+            "/usr/local/bin/mpiexec",
             "/usr/local/bin/mpicc"
         ]
 
         for path in paths:
-            if os.path.exists(path):
+            if os.path.lexists(path):
                 os.remove(path)
                 print(f"✔ Removed {path}")
+            else:
+                print(f"{path} not found.")
 
     def remove(self):
+        self.ensure_root()
         print("===== Removing System OpenMPI =====")
 
         self.remove_installation()

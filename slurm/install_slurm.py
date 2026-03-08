@@ -2,6 +2,9 @@ import subprocess
 import os
 import shutil
 import re
+import sys
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from system_check.detect_os import OSDetector
 
 

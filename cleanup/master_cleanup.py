@@ -28,11 +28,7 @@ class HPCCleanup:
 
     def cleanup(self):
         print("===== HPC CLEANUP START =====")
-
-        # User-level removals (no root needed)
         self.remove_user_modules()
-
-        # System-level removal (root required)
         self.remove_slurm()
 
         print("===== CLEANUP COMPLETE =====")
