@@ -9,7 +9,7 @@ from slurm.install_slurm import SlurmInstaller
 from modules.install_python_module import PythonInstaller
 from modules.install_openmpi_module import OpenMPIInstaller
 from cleanup.master_cleanup import HPCCleanup
-
+from modules.setup_modules import setup as setup_modules
 
 class HPCFramework:
 
@@ -117,7 +117,9 @@ class HPCFramework:
         print("--------------------------------")
         print("Setting up OpenMPI...")
         OpenMPIInstaller().install()
-
+        print("--------------------------------")
+        print("Configuring Environment Modules...")
+        setup_modules()
         print("--------------------------------")
 
         self.verify_slurm()
