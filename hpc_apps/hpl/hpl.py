@@ -1,497 +1,316 @@
-'''import os
+import os
 import shutil
-import yaml
-import sys
-
-BASE_DIR = os.path.expanduser("~/hpl-2.3")
-RUN_DIR = os.path.expanduser("~/hpc_runs/hpl")
-CONFIG_PATH = os.path.expanduser("~/frame/framework/config/benchmark_config.yaml")
-
-def load_config():
-    with open(CONFIG_PATH, "r") as f:
-        data = yaml.safe_load(f)
-    return data["hpl"]
-
-def is_built():
-    return os.path.exists(f"{BASE_DIR}/bin/myarch/xhpl")
-
-def build(force=False):
-    if force:
-        os.system("rm -rf ~/hpl-2.3")
-
-    if is_built():
-        print("HPL already built → skipping build")
-        return
-
-    os.system("cd ~ && rm -rf hpl-2.3")
-    os.system("cd ~ && wget -nc https://www.netlib.org/benchmark/hpl/hpl-2.3.tar.gz")
-    os.system("cd ~ && tar -xzf hpl-2.3.tar.gz")
-
-    os.chdir(BASE_DIR)
-
-    os.system("cp setup/Make.Linux_PII_CBLAS Make.myarch")
-    os.system("sed -i 's/^ARCH.*/ARCH = myarch/' Make.myarch")
-    os.system(f"sed -i 's|^TOPdir.*|TOPdir = {BASE_DIR}|' Make.myarch")
-    os.system("sed -i 's/^CC.*/CC = mpicc -I$(TOPdir)\\/include/' Make.myarch")
-    os.system("sed -i 's/^LINKER.*/LINKER = mpicc/' Make.myarch")
-    os.system("sed -i 's/^LAlib.*/LAlib = -lopenblas/' Make.myarch")
-    os.system("sed -i '/mpich/d' Make.myarch")
-    os.system("echo 'ARCHIVER = ar' >> Make.myarch")
-    os.system("echo 'ARFLAGS = r' >> Make.myarch")
-
-    result = os.system("make arch=myarch")
-    if result != 0:
-        raise RuntimeError("HPL build failed")
-
-def setup():
-    if not os.path.exists(f"{BASE_DIR}/bin/myarch/xhpl"):
-        raise RuntimeError("Build failed → xhpl not found")
-
-    shutil.rmtree(RUN_DIR, ignore_errors=True)
-
-    os.makedirs(f"{RUN_DIR}/bin", exist_ok=True)
-    os.makedirs(f"{RUN_DIR}/lib", exist_ok=True)
-    os.makedirs(f"{RUN_DIR}/config", exist_ok=True)
-
-    shutil.copy(f"{BASE_DIR}/bin/myarch/xhpl", f"{RUN_DIR}/bin/")
-    shutil.copy(f"{BASE_DIR}/lib/myarch/libhpl.a", f"{RUN_DIR}/lib/")
-
-def generate_config(cfg):
-    Ns = cfg["problem"]["Ns"]
-    NB = cfg["problem"]["NB"]
-    P = cfg["process_grid"]["P"]
-    Q = cfg["process_grid"]["Q"]
-
-    content = f"""HPLinpack benchmark input file
-Innovative Computing Laboratory, University of Tennessee
-HPL.out      output file name (if any)
-6            device out (6=stdout)
-1            # of problems sizes (N)
-{Ns}         Ns
-1            # of NBs
-{NB}         NBs
-0            PMAP process mapping (0=Row-major)
-1            # of process grids (P x Q)
-{P}          Ps
-{Q}          Qs
-16.0         threshold
-1            # of panel fact
-2            PFACTs (0=left, 1=Crout, 2=Right)
-1            # of recursive stopping criterium
-4            NBMINs (>= 1)
-1            # of panels in recursion
-2            NDIVs
-1            # of recursive panel fact.
-2            RFACTs (0=left, 1=Crout, 2=Right)
-1            # of broadcast
-1            BCASTs (0=1rg,1=1rM,2=2rg,3=2rM)
-1            # of lookahead depth
-0            DEPTHs (>=0)
-2            SWAP (0=bin-exch,1=long,2=mix)
-64           swapping threshold
-0            L1 in (0=transposed,1=no-transposed)
-0            U  in (0=transposed,1=no-transposed)
-1            Equilibration (0=no,1=yes)
-8            memory alignment in double (> 0)
-"""
-
-    path = f"{RUN_DIR}/config/HPL.dat"
-    with open(path, "w") as f:
-        f.write(content)
-
-    return path
-
-def generate_sbatch(cfg):
-    ntasks = cfg["runtime"]["ntasks"]
-    time = cfg["runtime"]["time"]
-
-    script = f"""#!/bin/bash
-#SBATCH --job-name=hpl_job
-#SBATCH --output={RUN_DIR}/hpl.out
-#SBATCH --ntasks={ntasks}
-#SBATCH --time={time}
-#SBATCH --partition=debug
-
-cd {RUN_DIR}/bin
-
-mpirun --oversubscribe -np {ntasks} ./xhpl
-"""
-
-    with open(f"{RUN_DIR}/run.sbatch", "w") as f:
-        f.write(script)
-
-def execute():
-    force = "--force" in sys.argv
-    cfg = load_config()
-
-    build(force)
-    setup()
-
-    config_path = generate_config(cfg)
-    shutil.copy(config_path, f"{RUN_DIR}/bin/")
-
-    generate_sbatch(cfg)
-
-    print("HPL setup ready")
-    print(RUN_DIR)
-
-def execute():
-    cfg = load_config()
-
-    if not is_built():
-        print("Build not found → building...")
-        build()
-    else:
-        print("Build exists → skipping build")
-
-    setup()  
-
-    config_path = generate_config(cfg)
-    shutil.copy(config_path, f"{RUN_DIR}/bin/")
-
-    generate_sbatch(cfg)
-
-    print("Ready to run")
-    print(RUN_DIR)
-
-if __name__ == "__main__":
-    execute()'''
-
-'''import os
-import shutil
-import yaml
-import sys
 import subprocess
 import time
+from datetime import datetime
+
+from core.config_loader import load_all_configs
 from core.sbatch_generator import generate_sbatch_script
 from hpc_apps.hpl.config_generator import generate_hpl_dat
 from hpc_apps.hpl.post_run import extract_results, compute_efficiency, show_summary, store_results
+
 BASE_DIR = os.path.expanduser("~/hpl-2.3")
-RUN_DIR = os.path.expanduser("~/hpc_runs/hpl")
-CONFIG_PATH = os.path.expanduser("~/frame/framework/config/benchmark_config.yaml")
+
+def case_banner(case, stage, color_code="\033[96m"):
+    text = f"{case}  |  {stage}"
+    width = len(text) + 10
+
+    line = "*" * width
+
+    print("\n" + color_code + line)
+    print("*" + text.center(width - 2) + "*")
+    print(line + "\033[0m\n")
+
+def print_build_config(cfg):
+    print("\n" + "="*50)
+    print(" COMMON BUILD CONFIGURATION")
+    print("="*50)
+
+    b = cfg["build"]
+
+    print("Modules   :", ", ".join(b["environment"]["modules"]))
+    print("Node      :", b["execution"]["node"])
+    print("Workdir   :", b["execution"]["workdir"])
+    print("Compiler  :", b["compile"]["compiler"])
+    print("BLAS      :", b["compile"]["blas"])
+
+    print("="*50 + "\n")
 
 
-def color(text, c):
-    colors = {
-        "green": "\033[92m",
-        "blue": "\033[94m",
-        "yellow": "\033[93m",
-        "cyan": "\033[96m",
-        "bold": "\033[1m",
-        "end": "\033[0m"
-    }
-    return colors[c] + text + colors["end"]
+def print_hpl_config(cfg):
+    print("\n" + "="*50)
+    print(" HPL CONFIGURATION")
+    print("="*50)
+
+    print(f"Ns, NB     : {cfg['problem']['Ns']}, {cfg['problem']['NB']}")
+    print(f"P x Q      : {cfg['process_grid']['P']} x {cfg['process_grid']['Q']}")
+    print(f"Tasks      : {cfg['runtime']['ntasks']}")
+    print(f"Time       : {cfg['runtime']['time']}")
+    print(f"Iterations : {cfg['execution']['iterations']}")
+
+    print("="*50 + "\n")
 
 
-def load_config():
-    with open(CONFIG_PATH, "r") as f:
-        data = yaml.safe_load(f)
-    return data["hpl"]
+def get_run_dir():
+    base = os.path.expanduser("~/hpc_runs/hpl")
+    os.makedirs(base, exist_ok=True)
 
+    ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    run_dir = os.path.join(base, f"case_setup_{ts}")
 
-def is_built():
+    os.makedirs(run_dir, exist_ok=True)
+    return run_dir
+
+def setup(run_dir):
+    os.makedirs(f"{run_dir}/bin", exist_ok=True)
+    os.makedirs(f"{run_dir}/lib", exist_ok=True)
+    os.makedirs(f"{run_dir}/config", exist_ok=True)
+    os.makedirs(f"{run_dir}/results", exist_ok=True)
+
+def is_binary_present():
     return os.path.exists(f"{BASE_DIR}/bin/myarch/xhpl")
 
 
-def build():
-    if is_built():
-        print(color("✔ HPL already built → skipping build", "yellow"))
-        return
+def generate_build_sbatch(run_dir):
+    cmd = rf"""
+echo "===== BUILD START ====="
 
-    print(color(" Building HPL...", "blue"))
+cd ~
 
-    os.system("cd ~ && rm -rf hpl-2.3")
-    os.system("cd ~ && wget -nc https://www.netlib.org/benchmark/hpl/hpl-2.3.tar.gz")
-    os.system("cd ~ && tar -xzf hpl-2.3.tar.gz")
+if [ ! -d "hpl-2.3" ]; then
+    wget -nc https://www.netlib.org/benchmark/hpl/hpl-2.3.tar.gz
+    tar -xzf hpl-2.3.tar.gz
+fi
 
-    os.chdir(BASE_DIR)
+cd {BASE_DIR}
 
-    os.system("cp setup/Make.Linux_PII_CBLAS Make.myarch")
-    os.system("sed -i 's/^ARCH.*/ARCH = myarch/' Make.myarch")
-    os.system(f"sed -i 's|^TOPdir.*|TOPdir = {BASE_DIR}|' Make.myarch")
-    os.system("sed -i 's/^CC.*/CC = mpicc -I$(TOPdir)\\/include/' Make.myarch")
-    os.system("sed -i 's/^LINKER.*/LINKER = mpicc/' Make.myarch")
-    os.system("sed -i 's/^LAlib.*/LAlib = -lopenblas/' Make.myarch")
-    os.system("sed -i '/mpich/d' Make.myarch")
-    os.system("echo 'ARCHIVER = ar' >> Make.myarch")
-    os.system("echo 'ARFLAGS = r' >> Make.myarch")
+if [ ! -f "bin/myarch/xhpl" ]; then
+    echo " Building HPL..."
 
-    result = os.system("make arch=myarch")
-    if result != 0:
-        raise RuntimeError("HPL build failed")
+    cp setup/Make.Linux_PII_CBLAS Make.myarch
 
-    print(color("✔ Build completed", "green"))
+    sed -i 's/^ARCH.*/ARCH = myarch/' Make.myarch
+    sed -i 's|^TOPdir.*|TOPdir = {BASE_DIR}|' Make.myarch
+    sed -i 's/^CC.*/CC = mpicc -I$(TOPdir)\/include/' Make.myarch
+    sed -i 's/^LINKER.*/LINKER = mpicc/' Make.myarch
+    sed -i 's/^LAlib.*/LAlib = -lopenblas/' Make.myarch
+    sed -i '/mpich/d' Make.myarch
 
+    sed -i '/^ARCHIVER/d' Make.myarch
+    sed -i '/^ARFLAGS/d' Make.myarch
 
-def setup():
-    if not os.path.exists(f"{BASE_DIR}/bin/myarch/xhpl"):
-        raise RuntimeError("Build failed → xhpl not found")
+    echo 'ARCHIVER = ar' >> Make.myarch
+    echo 'ARFLAGS = r' >> Make.myarch
 
-    print(color(" Preparing runtime folder...", "blue"))
+    make arch=myarch
 
-    shutil.rmtree(RUN_DIR, ignore_errors=True)
+    if [ ! -f "bin/myarch/xhpl" ]; then
+        echo "BUILD FAILED"
+        exit 1
+    fi
 
-    os.makedirs(f"{RUN_DIR}/bin", exist_ok=True)
-    os.makedirs(f"{RUN_DIR}/lib", exist_ok=True)
-    os.makedirs(f"{RUN_DIR}/config", exist_ok=True)
+else
+    echo "✔ Binary exists → skipping build"
+fi
 
-    shutil.copy(f"{BASE_DIR}/bin/myarch/xhpl", f"{RUN_DIR}/bin/")
-    shutil.copy(f"{BASE_DIR}/lib/myarch/libhpl.a", f"{RUN_DIR}/lib/")
+cp {BASE_DIR}/bin/myarch/xhpl {run_dir}/bin/
+cp {BASE_DIR}/lib/myarch/libhpl.a {run_dir}/lib/
 
-def generate_sbatch(cfg):
-    ntasks = cfg["runtime"]["ntasks"]
-    time = cfg["runtime"]["time"]
-
-    print(color(" Creating run.sbatch...", "blue"))
+echo "===== BUILD END ====="
+"""
 
     script = generate_sbatch_script(
-        job_name="hpl_job",
-        output=f"{RUN_DIR}/hpl.out",
-        ntasks=ntasks,
-        time=time,
-        command=f"mpirun --oversubscribe -np {ntasks} ./xhpl",
-        workdir=f"{RUN_DIR}/bin"
+        "hpl_build",
+        f"{run_dir}/build.out",
+        1,
+        "00:05:00",
+        cmd,
+        "~"
     )
 
-    with open(f"{RUN_DIR}/run.sbatch", "w") as f:
+    path = f"{run_dir}/build.sbatch"
+    with open(path, "w") as f:
         f.write(script)
 
+    return path
 
-def show_final_output(cfg):
-    cmd = f"sbatch {RUN_DIR}/run.sbatch"
 
-    print("\n" + color("══════════════════════════════════════════", "cyan"))
-    print(color(" HPL SETUP COMPLETE", "bold"))
-    print(color(f" {RUN_DIR}", "yellow"))
-    print("")
-    print(color(" Run Command:", "bold"))
-    print(color(cmd, "green"))
-    print(color("══════════════════════════════════════════\n", "cyan"))
-
-def dry_run(cfg):
+def generate_run_sbatch(cfg, run_dir):
     ntasks = cfg["runtime"]["ntasks"]
-    time = cfg["runtime"]["time"]
 
-    cmd = f"mpirun --oversubscribe -np {ntasks} ./xhpl"
-    script = f"{RUN_DIR}/run.sbatch"
-
-    print("\n" + color("════════════ DRY RUN ════════════", "cyan"))
-    if is_built():
-        print(color("✔ Build: already exists (will skip)", "green"))
-    else:
-        print(color(" Build: will compile HPL", "yellow"))
-
-    print("\nSetup:")
-    print(f"→ Create folder : {RUN_DIR}")
-    print("→ Copy binaries")
-
-    print("\nConfig:")
-    print("→ Generate HPL.dat")
-    print("\nExecution:")
-    print(f"Job Name : hpl_job")
-    print(f"ntasks   : {ntasks}")
-    print(f"time     : {time}")
-    print(f"Command  : {cmd}")
-    print(f"Script   : {script}")
-
-    print(color("\n(No execution performed)", "yellow"))
-    print(color("══════════════════════════════════\n", "cyan"))
-
-
-def submit_job():
-    result = subprocess.run(
-        ["sbatch", f"{RUN_DIR}/run.sbatch"],
-        capture_output=True,
-        text=True
-    )
-
-    output = result.stdout.strip()
-    job_id = output.split()[-1] if output else "Unknown"
-
-    print("\n" + color("══════════════════════════════════════════", "cyan"))
-    print(color(" HPL JOB SUBMITTED SUCCESSFULLY", "bold"))
-
-    print(color(f"\n Job ID        : {job_id}", "green"))
-    print(color(f" Output Folder : {RUN_DIR}", "yellow"))
-    print(color(f" Output File   : {RUN_DIR}/hpl.out", "yellow"))
-
-    print("\n" + color(" View Output:", "bold"))
-    print(color(f" tail -f {RUN_DIR}/hpl.out", "green"))
-
-    print(color("══════════════════════════════════════════\n", "cyan"))
-
-def execute():
-    import sys
-
-    cfg = load_config()
-    dry = "--dry-run" in sys.argv
-
-    if dry:
-        dry_run(cfg)
-
-        choice = input("Do you want to execute? (y/n): ").strip().lower()
-        if choice != "y":
-            print(" Execution cancelled")
-            return
-
-        print(" Submitting job...")
-        submit_job()
-        return
-
-
-    if not is_built():
-        print("Build not found → building...")
-        build()
-    else:
-        print("Build exists → skipping build")
-
-    setup()
-
-    config_path = f"{RUN_DIR}/config/HPL.dat"
-    generate_hpl_dat(cfg, config_path)
-    shutil.copy(config_path, f"{RUN_DIR}/bin/HPL.dat")
-
-    generate_sbatch(cfg)
-
-    print(color(" Submitting job...", "blue"))
-    submit_job()
-
-if __name__ == "__main__":
-    execute()'''
-
-
-
-
-import os
-import shutil
-import yaml
-import subprocess
-import sys
-
-from core.sbatch_generator import generate_sbatch_script
-from hpc_apps.hpl.config_generator import generate_hpl_dat
-
-BASE_DIR = os.path.expanduser("~/hpl-2.3")
-RUN_DIR = os.path.expanduser("~/hpc_runs/hpl")
-CONFIG_PATH = os.path.expanduser("~/frame/framework/config/benchmark_config.yaml")
-
-
-def color(text, c):
-    colors = {
-        "green": "\033[92m",
-        "blue": "\033[94m",
-        "yellow": "\033[93m",
-        "cyan": "\033[96m",
-        "bold": "\033[1m",
-        "end": "\033[0m"
-    }
-    return colors[c] + text + colors["end"]
-
-
-def load_config():
-    with open(CONFIG_PATH, "r") as f:
-        return yaml.safe_load(f)["hpl"]
-
-
-def is_built():
-    return os.path.exists(f"{BASE_DIR}/bin/myarch/xhpl")
-
-
-def build():
-    if is_built():
-        print(color("✔ Build exists → skipping", "yellow"))
-        return
-
-    print(color("🔨 Building HPL...", "blue"))
-
-    os.system("cd ~ && rm -rf hpl-2.3")
-    os.system("cd ~ && wget -nc https://www.netlib.org/benchmark/hpl/hpl-2.3.tar.gz")
-    os.system("cd ~ && tar -xzf hpl-2.3.tar.gz")
-
-    os.chdir(BASE_DIR)
-
-    os.system("cp setup/Make.Linux_PII_CBLAS Make.myarch")
-    os.system("sed -i 's/^ARCH.*/ARCH = myarch/' Make.myarch")
-    os.system(f"sed -i 's|^TOPdir.*|TOPdir = {BASE_DIR}|' Make.myarch")
-    os.system("sed -i 's/^CC.*/CC = mpicc -I$(TOPdir)\\/include/' Make.myarch")
-    os.system("sed -i 's/^LINKER.*/LINKER = mpicc/' Make.myarch")
-    os.system("sed -i 's/^LAlib.*/LAlib = -lopenblas/' Make.myarch")
-    os.system("sed -i '/mpich/d' Make.myarch")
-    os.system("echo 'ARCHIVER = ar' >> Make.myarch")
-    os.system("echo 'ARFLAGS = r' >> Make.myarch")
-
-    if os.system("make arch=myarch") != 0:
-        raise RuntimeError("Build failed")
-
-    print(color("✔ Build completed", "green"))
-
-
-def setup():
-    print(color("📦 Preparing runtime folder...", "blue"))
-
-    shutil.rmtree(RUN_DIR, ignore_errors=True)
-
-    os.makedirs(f"{RUN_DIR}/bin", exist_ok=True)
-    os.makedirs(f"{RUN_DIR}/lib", exist_ok=True)
-    os.makedirs(f"{RUN_DIR}/config", exist_ok=True)
-
-    shutil.copy(f"{BASE_DIR}/bin/myarch/xhpl", f"{RUN_DIR}/bin/")
-    shutil.copy(f"{BASE_DIR}/lib/myarch/libhpl.a", f"{RUN_DIR}/lib/")
-
-
-def generate_sbatch(cfg):
-    ntasks = cfg["runtime"]["ntasks"]
-    time_limit = cfg["runtime"]["time"]
+    cmd = f"""
+echo "===== RUN START ====="
+mpirun --oversubscribe -np {ntasks} ./xhpl
+echo "===== RUN END ====="
+"""
 
     script = generate_sbatch_script(
-        job_name="hpl_job",
-        output=f"{RUN_DIR}/hpl.out",
-        ntasks=ntasks,
-        time=time_limit,
-        command=f"mpirun --oversubscribe -np {ntasks} ./xhpl",
-        workdir=f"{RUN_DIR}/bin"
+        "hpl_run",
+        f"{run_dir}/hpl.out",
+        ntasks,
+        cfg["runtime"]["time"],
+        cmd,
+        f"{run_dir}/bin"
     )
 
-    with open(f"{RUN_DIR}/run.sbatch", "w") as f:
+    path = f"{run_dir}/run.sbatch"
+    with open(path, "w") as f:
         f.write(script)
 
+    return path
 
-def submit_job():
-    result = subprocess.run(
-        ["sbatch", f"{RUN_DIR}/run.sbatch"],
-        capture_output=True,
-        text=True
-    )
 
-    job_id = result.stdout.strip().split()[-1]
+def submit(script, dependency=None):
+    cmd = ["sbatch"]
 
-    print("\n" + color("══════════════════════════════════════════", "cyan"))
-    print(color("🎉 JOB SUBMITTED SUCCESSFULLY", "bold"))
-    print(color(f"Job ID        : {job_id}", "green"))
-    print(color(f"Output Folder : {RUN_DIR}", "yellow"))
-    print(color(f"Output File   : {RUN_DIR}/hpl.out", "yellow"))
-    print(color("══════════════════════════════════════════\n", "cyan"))
+    if dependency:
+        cmd.append(f"--dependency=afterok:{dependency}")
 
+    cmd.append(script)
+
+    res = subprocess.run(cmd, capture_output=True, text=True)
+
+    if res.returncode != 0:
+        print("Slurm submission failed")
+        print(res.stderr)
+        return None
+
+    job_id = res.stdout.strip().split()[-1]
+
+    return job_id
+
+def stream_log(file, job_id):
+    while not os.path.exists(file):
+        time.sleep(1)
+
+    with open(file, "r") as f:
+        f.seek(0, 2)
+
+        while True:
+            line = f.readline()
+
+            if line:
+                print(line, end="")
+            else:
+                res = subprocess.run(
+                    ["squeue", "-j", job_id],
+                    capture_output=True,
+                    text=True
+                )
+
+                if job_id not in res.stdout:
+                    break
+
+                time.sleep(0.5)
+
+def collect_logs(run_dir):
+    results_dir = os.path.join(run_dir, "results")
+
+    build_out = os.path.join(run_dir, "build.out")
+    run_out = os.path.join(run_dir, "hpl.out")
+
+    if os.path.exists(build_out):
+        shutil.copy(build_out, os.path.join(results_dir, "build.log"))
+
+    if os.path.exists(run_out):
+        shutil.copy(run_out, os.path.join(results_dir, "run.log"))
+
+def wait_for_job(job_id):
+    while True:
+        res = subprocess.run(
+            ["squeue", "-j", job_id],
+            capture_output=True,
+            text=True
+        )
+
+        if job_id not in res.stdout:
+            break
+
+        time.sleep(1)
 
 def execute():
-    cfg = load_config()
+    cfg = load_all_configs("hpl")
 
-    if not is_built():
-        build()
+    print_build_config(cfg)
+    print_hpl_config(cfg["hpl"])
+
+    run_dir = get_run_dir()
+    setup(run_dir)
+
+    case = os.path.basename(run_dir)
+
+    shortcut = os.path.join(os.getcwd(), case)
+    if os.path.exists(shortcut):
+        if os.path.islink(shortcut):
+            os.remove(shortcut)
+    os.symlink(run_dir, shortcut)
+
+    print(f"Shortcut created: ./{case}\n")
+
+    case_banner(case, "SETUP")
+    print(f"{run_dir}\n")
+
+    config_path = f"{run_dir}/config/HPL.dat"
+    generate_hpl_dat(cfg["hpl"], config_path)
+    shutil.copy(config_path, f"{run_dir}/bin/HPL.dat")
+
+    build_id = None  
+
+    if not is_binary_present():
+
+        case_banner(case, "BUILD")
+        build_script = generate_build_sbatch(run_dir)
+        build_id = submit(build_script)
+
+        print(f"Job Submitted: {build_id}\n")
+
+        wait_for_job(build_id)
+        print("✔ BUILD COMPLETED\n")
+
+        case_banner(case, "RUN")
+        run_script = generate_run_sbatch(cfg["hpl"], run_dir)
+        run_id = submit(run_script)
+
+        print(f"Job Submitted: {run_id}\n")
+
     else:
-        print(color("✔ Using existing build", "yellow"))
+        case_banner(case, "BUILD")
+        print("✔ Binary exists → Skipping build\n")
 
-    setup()
+        shutil.copy(f"{BASE_DIR}/bin/myarch/xhpl", f"{run_dir}/bin/")
+        shutil.copy(f"{BASE_DIR}/lib/myarch/libhpl.a", f"{run_dir}/lib/")
 
-    config_path = f"{RUN_DIR}/config/HPL.dat"
-    generate_hpl_dat(cfg, config_path)
+        case_banner(case, "RUN")
+        run_script = generate_run_sbatch(cfg["hpl"], run_dir)
+        run_id = submit(run_script)
 
-    shutil.copy(config_path, f"{RUN_DIR}/bin/HPL.dat")
+        print(f"Job Submitted: {run_id}\n")
 
-    generate_sbatch(cfg)
+    wait_for_job(run_id)
+    print("✔ RUN COMPLETED\n")
 
-    submit_job()
+    collect_logs(run_dir)
+    print("Logs stored in results/\n")
 
+    results = extract_results(f"{run_dir}/hpl.out")
+
+    theoretical, efficiency = compute_efficiency(
+        results["gflops"],
+        {"cores": 2, "frequency": 2.5, "flops_per_cycle": 16}
+    )
+
+    show_summary(results, theoretical, efficiency)
+
+    store_results(
+        run_dir,
+        results,
+        theoretical,
+        efficiency,
+        {
+            "build_job_id": build_id,
+            "run_job_id": run_id
+        }
+    )
 
 if __name__ == "__main__":
     execute()

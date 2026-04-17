@@ -1,0 +1,21 @@
+hpl:
+  execution:
+    iterations: 1
+
+  problem:
+    Ns: 2048
+    NB: 128
+
+  process_grid:
+    P: 1
+    Q: 2
+
+  runtime:
+    ntasks: 2
+    time: "00:05:00"
+
+  run:
+    command: "mpirun --oversubscribe -np {ntasks} ./xhpl"
+
+  output:
+    base_dir: "~/hpc_runs/hpl"

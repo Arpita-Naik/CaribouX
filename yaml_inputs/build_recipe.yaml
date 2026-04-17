@@ -1,0 +1,14 @@
+build:
+  environment:
+    modules:
+      - gcc
+      - openmpi
+      - openblas
+
+  execution:
+    node: "localhost"
+    workdir: "~"
+
+  compile:
+    compiler: "mpicc"
+    blas: "-lopenblas"
