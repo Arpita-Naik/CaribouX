@@ -12,3 +12,6 @@ build:
   compile:
     compiler: "mpicc"
     blas: "-lopenblas"
+  metadata:
+    scheduler: "slurm"
+    system: "single-node"

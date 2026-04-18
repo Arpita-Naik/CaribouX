@@ -1,68 +1,45 @@
-import json
 import os
+import json
 
 
-def parse_stream_output(file_path):
+def extract_results(output_file):
+    if not os.path.exists(output_file):
+        return {"Copy": 0, "Scale": 0, "Add": 0, "Triad": 0}
+
     results = {}
 
-    if not os.path.exists(file_path):
-        return results
-
-    with open(file_path) as f:
+    with open(output_file) as f:
         for line in f:
-            line = line.strip()
-
-            if line.startswith("Copy"):
+            if "Copy:" in line:
                 results["Copy"] = float(line.split()[1])
-
-            elif line.startswith("Scale"):
+            elif "Scale:" in line:
                 results["Scale"] = float(line.split()[1])
-
-            elif line.startswith("Add"):
+            elif "Add:" in line:
                 results["Add"] = float(line.split()[1])
-
-            elif line.startswith("Triad"):
+            elif "Triad:" in line:
                 results["Triad"] = float(line.split()[1])
 
     return results
 
 
-def compute_summary(results, cfg):
-    if not results:
-        print(" No STREAM results parsed")
-        return {}
+def show_summary(results):
+    print("\n")
+    print("╔══════════════════════════════════════════════╗")
+    print("║          STREAM PERFORMANCE SUMMARY          ║")
+    print("╠══════════════════════════════════════════════╣")
 
-    triad = results.get("Triad")
+    for k, v in results.items():
+        print(f"║ {k:<13}: {str(v).ljust(28)}║")
 
-    peak = cfg["system"].get("memory_bandwidth_peak", 0)
-
-    efficiency = (triad / peak) * 100 if triad and peak else 0
-
-    summary = {
-        "Copy": results.get("Copy"),
-        "Scale": results.get("Scale"),
-        "Add": results.get("Add"),
-        "Triad": triad,
-        "Peak_Bandwidth": peak,
-        "Efficiency(%)": round(efficiency, 2)
-    }
-
-    return summary
+    print("╚══════════════════════════════════════════════╝\n")
 
 
-def store_results(data, path):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+def store_results(run_dir, results, job_ids):
+    results_dir = os.path.join(run_dir, "results")
+    os.makedirs(results_dir, exist_ok=True)
 
-    if os.path.exists(path):
-        try:
-            with open(path, "r") as f:
-                existing = json.load(f)
-        except:
-            existing = []
-    else:
-        existing = []
+    with open(f"{results_dir}/job_id.json", "w") as f:
+        json.dump(job_ids, f, indent=4)
 
-    existing.append(data)
-
-    with open(path, "w") as f:
-        json.dump(existing, f, indent=4)
+    with open(f"{results_dir}/summary.json", "w") as f:
+        json.dump(results, f, indent=4)

@@ -136,21 +136,26 @@ echo "===== BUILD END ====="
 
 
 def generate_run_sbatch(cfg, run_dir):
-    ntasks = cfg["runtime"]["ntasks"]
+    h = cfg
+
+    ntasks = h["runtime"]["ntasks"]
+    time_limit = h["runtime"]["time"]
+    cmd_template = h["run"]["command"]
+    run_command = cmd_template.format(ntasks=ntasks)
 
     cmd = f"""
 echo "===== RUN START ====="
-mpirun --oversubscribe -np {ntasks} ./xhpl
+{run_command}
 echo "===== RUN END ====="
 """
 
     script = generate_sbatch_script(
-        "hpl_run",
-        f"{run_dir}/hpl.out",
-        ntasks,
-        cfg["runtime"]["time"],
-        cmd,
-        f"{run_dir}/bin"
+        job_name="hpl_run",
+        output=f"{run_dir}/hpl.out",
+        ntasks=ntasks,
+        time=time_limit,
+        command=cmd,
+        workdir=f"{run_dir}/bin"
     )
 
     path = f"{run_dir}/run.sbatch"
@@ -228,12 +233,31 @@ def wait_for_job(job_id):
 
         time.sleep(1)
 
+def print_hpl_config(cfg):
+    h = cfg["hpl"]
+
+    print("\n" + "="*50)
+    print(" HPL CONFIGURATION (YAML)")
+    print("="*50)
+
+    print("Benchmark :", h["benchmark"]["name"], f"(v{h['benchmark']['version']})")
+    print("Ns, NB    :", h["problem"]["Ns"], ",", h["problem"]["NB"])
+    print("Grid      :", h["process_grid"]["P"], "x", h["process_grid"]["Q"])
+    print("Tasks     :", h["runtime"]["ntasks"])
+    print("Time      :", h["runtime"]["time"])
+    print("Iterations:", h["execution"]["iterations"])
+
+    if "metadata" in h:
+        print("Scheduler :", h["metadata"].get("scheduler", "NA"))
+
+    print("="*50 + "\n")
+
 def execute():
     cfg = load_all_configs("hpl")
 
     print_build_config(cfg)
-    print_hpl_config(cfg["hpl"])
-
+    #print_hpl_config(cfg["hpl"])
+    print_hpl_config(cfg)
     run_dir = get_run_dir()
     setup(run_dir)
 

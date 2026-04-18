@@ -1,4 +1,8 @@
 hpl:
+  benchmark:
+    name: "HPL"
+    version: "2.3"
+
   execution:
     iterations: 1
 
@@ -19,3 +23,7 @@ hpl:
 
   output:
     base_dir: "~/hpc_runs/hpl"
+
+  metadata:
+    scheduler: "slurm"
+    type: "distributed"
