@@ -21,6 +21,8 @@ Cleanup:
   hpcctl --cleanup python
   hpcctl --cleanup openmpi
   hpcctl --cleanup slurm
+  hpcctl --cleanup hpl
+  hpcctl --cleanup stream
   hpcctl --cleanup all
 
 Other:
@@ -73,6 +75,10 @@ def main():
             run_module("cleanup.remove_openmpi",sudo=True)
         elif target == "slurm":
             run_module("cleanup.remove_slurm", sudo=True)
+        elif target == "hpl":
+            run_module("cleanup.remove_hpl")
+        elif target == "stream":
+            run_module("cleanup.remove_stream")
         elif target == "all":
             run_module("cleanup.master_cleanup", sudo=True)
         else:

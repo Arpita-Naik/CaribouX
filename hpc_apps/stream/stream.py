@@ -6,14 +6,12 @@ from datetime import datetime
 
 from core.config_loader import load_all_configs
 from core.sbatch_generator import generate_sbatch_script
-from hpc_apps.stream.post_run import extract_results, show_summary, store_results
+from hpc_apps.stream.post_run import extract_results, analyze_and_display_stream, store_results
+from hpc_apps.stream.post_run import analyze_and_display_stream
 
 BASE_DIR = os.path.expanduser("~/STREAM")
 
 
-# -------------------------
-# UI
-# -------------------------
 def case_banner(case, stage, color_code="\033[96m"):
     text = f"{case}  |  {stage}"
     width = len(text) + 10
@@ -24,9 +22,6 @@ def case_banner(case, stage, color_code="\033[96m"):
     print(line + "\033[0m\n")
 
 
-# -------------------------
-# DIR
-# -------------------------
 def get_run_dir():
     base = os.path.expanduser("~/hpc_runs/stream")
     os.makedirs(base, exist_ok=True)
@@ -47,9 +42,6 @@ def is_binary_present():
     return os.path.exists(f"{BASE_DIR}/stream")
 
 
-# -------------------------
-# BUILD
-# -------------------------
 def generate_build_sbatch(run_dir):
     cmd = """
 echo "===== BUILD START ====="
@@ -90,9 +82,6 @@ echo "===== BUILD END ====="
     return path
 
 
-# -------------------------
-# RUN
-# -------------------------
 def generate_run_sbatch(cfg, run_dir):
     threads = cfg["stream"]["runtime"]["threads"]
 
@@ -118,10 +107,6 @@ echo "===== RUN END ====="
 
     return path
 
-
-# -------------------------
-# SLURM
-# -------------------------
 def submit(script):
     res = subprocess.run(["sbatch", script], capture_output=True, text=True)
     return res.stdout.strip().split()[-1]
@@ -238,7 +223,7 @@ def execute():
 
     results = extract_results(f"{run_dir}/stream.out")
 
-    show_summary(results)
+    analyze_and_display_stream(results)
 
     store_results(
         run_dir,

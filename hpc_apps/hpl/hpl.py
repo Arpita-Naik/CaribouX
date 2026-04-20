@@ -8,7 +8,7 @@ from core.config_loader import load_all_configs
 from core.sbatch_generator import generate_sbatch_script
 from hpc_apps.hpl.config_generator import generate_hpl_dat
 from hpc_apps.hpl.post_run import extract_results, compute_efficiency, show_summary, store_results
-
+from hpc_apps.hpl.post_run import analyze_and_display
 BASE_DIR = os.path.expanduser("~/hpl-2.3")
 
 def case_banner(case, stage, color_code="\033[96m"):
@@ -323,8 +323,7 @@ def execute():
         {"cores": 2, "frequency": 2.5, "flops_per_cycle": 16}
     )
 
-    show_summary(results, theoretical, efficiency)
-
+    analyze_and_display(results, theoretical, efficiency)
     store_results(
         run_dir,
         results,

@@ -9,7 +9,6 @@ def setup_logger(name, log_file):
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
 
-    # جلوگیری از duplicate handlers
     if not logger.handlers:
         file_handler = logging.FileHandler(os.path.join(log_dir, log_file))
         formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')

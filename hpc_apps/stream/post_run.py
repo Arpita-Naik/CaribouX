@@ -1,6 +1,7 @@
 import os
 import json
 
+from performance.tracker import load_history, save_history, analyze
 
 def extract_results(output_file):
     if not os.path.exists(output_file):
@@ -21,18 +22,38 @@ def extract_results(output_file):
 
     return results
 
+def analyze_and_display_stream(results):
 
-def show_summary(results):
+    FILE = "performance/data/stream_history.json"
+
+    history = load_history(FILE)
+
+    triad = results["Triad"]
+
+    baseline, delta, status = analyze(triad, history, "triad")
+
+    history.append({"triad": triad})
+    save_history(FILE, history)
+
+    show_summary_stream(results, baseline, delta, status)
+
+def show_summary_stream(results, baseline, delta, status):
+
     print("\n")
     print("╔══════════════════════════════════════════════╗")
     print("║          STREAM PERFORMANCE SUMMARY          ║")
     print("╠══════════════════════════════════════════════╣")
 
-    for k, v in results.items():
-        print(f"║ {k:<13}: {str(v).ljust(28)}║")
+    print(f"║ Copy         : {str(results['Copy']).ljust(28)}║")
+    print(f"║ Scale        : {str(results['Scale']).ljust(28)}║")
+    print(f"║ Add          : {str(results['Add']).ljust(28)}║")
+    print(f"║ Triad        : {str(results['Triad']).ljust(28)}║")
+
+    print(f"║ Baseline     : {str(round(baseline, 2)) + ' MB/s':<28}║")
+    status_line = f"{status} ({delta:+.1f}%)"
+    print(f"║ Status       : {status_line.ljust(28)}║")
 
     print("╚══════════════════════════════════════════════╝\n")
-
 
 def store_results(run_dir, results, job_ids):
     results_dir = os.path.join(run_dir, "results")
