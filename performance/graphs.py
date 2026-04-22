@@ -94,3 +94,38 @@ def plot_hpl_avg():
 
     plt.grid()
     plt.show()
+    
+def plot_hpl_last_iterations():
+
+    import json
+    import os
+    import matplotlib.pyplot as plt
+
+    file = "performance/data/hpl_iterations.json"
+
+    if not os.path.exists(file):
+        print("No HPL iteration data found")
+        return
+
+    with open(file) as f:
+        data = json.load(f)
+
+    if len(data) == 0:
+        print("No data to plot")
+        return
+
+    last = data[-1]["values"]
+
+    runs = list(range(1, len(last)+1))
+    avg = sum(last) / len(last)
+
+    plt.figure()
+    plt.bar(runs, last)
+    plt.axhline(avg, linestyle='--')
+
+    plt.title("HPL Iteration Performance")
+    plt.xlabel("Iteration")
+    plt.ylabel("GFLOPS")
+
+    plt.grid()
+    plt.show()

@@ -1,0 +1,359 @@
+===== JOB START =====
+Wed Apr 22 09:08:01 PM IST 2026
+===== BUILDING =====
+make -f Make.top startup_dir     arch=myarch
+make[1]: Entering directory '/home/arpita/hpl-2.3'
+mkdir include/myarch
+mkdir lib
+mkdir lib/myarch
+mkdir bin
+mkdir bin/myarch
+make[1]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top startup_src     arch=myarch
+make[1]: Entering directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=src/auxil       arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd src/auxil ; mkdir myarch )
+( cd src/auxil/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=src/blas        arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd src/blas ; mkdir myarch )
+( cd src/blas/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=src/comm        arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd src/comm ; mkdir myarch )
+( cd src/comm/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=src/grid        arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd src/grid ; mkdir myarch )
+( cd src/grid/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=src/panel       arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd src/panel ; mkdir myarch )
+( cd src/panel/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=src/pauxil      arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd src/pauxil ; mkdir myarch )
+( cd src/pauxil/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=src/pfact       arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd src/pfact ; mkdir myarch )
+( cd src/pfact/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=src/pgesv       arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd src/pgesv ; mkdir myarch )
+( cd src/pgesv/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make[1]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top startup_tst     arch=myarch
+make[1]: Entering directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=testing/matgen  arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd testing/matgen ; mkdir myarch )
+( cd testing/matgen/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=testing/timer   arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd testing/timer ; mkdir myarch )
+( cd testing/timer/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=testing/pmatgen arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd testing/pmatgen ; mkdir myarch )
+( cd testing/pmatgen/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=testing/ptimer  arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd testing/ptimer ; mkdir myarch )
+( cd testing/ptimer/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top leaf le=testing/ptest   arch=myarch
+make[2]: Entering directory '/home/arpita/hpl-2.3'
+( cd testing/ptest ; mkdir myarch )
+( cd testing/ptest/myarch ; \
+            ln -s /home/arpita/hpl-2.3/Make.myarch Make.inc )
+make[2]: Leaving directory '/home/arpita/hpl-2.3'
+make[1]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top refresh_src     arch=myarch
+make[1]: Entering directory '/home/arpita/hpl-2.3'
+cp makes/Make.auxil    src/auxil/myarch/Makefile
+cp makes/Make.blas     src/blas/myarch/Makefile
+cp makes/Make.comm     src/comm/myarch/Makefile
+cp makes/Make.grid     src/grid/myarch/Makefile
+cp makes/Make.panel    src/panel/myarch/Makefile
+cp makes/Make.pauxil   src/pauxil/myarch/Makefile
+cp makes/Make.pfact    src/pfact/myarch/Makefile
+cp makes/Make.pgesv    src/pgesv/myarch/Makefile
+make[1]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top refresh_tst     arch=myarch
+make[1]: Entering directory '/home/arpita/hpl-2.3'
+cp makes/Make.matgen   testing/matgen/myarch/Makefile
+cp makes/Make.timer    testing/timer/myarch/Makefile
+cp makes/Make.pmatgen  testing/pmatgen/myarch/Makefile
+cp makes/Make.ptimer   testing/ptimer/myarch/Makefile
+cp makes/Make.ptest    testing/ptest/myarch/Makefile
+make[1]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top refresh_src     arch=myarch
+make[1]: Entering directory '/home/arpita/hpl-2.3'
+cp makes/Make.auxil    src/auxil/myarch/Makefile
+cp makes/Make.blas     src/blas/myarch/Makefile
+cp makes/Make.comm     src/comm/myarch/Makefile
+cp makes/Make.grid     src/grid/myarch/Makefile
+cp makes/Make.panel    src/panel/myarch/Makefile
+cp makes/Make.pauxil   src/pauxil/myarch/Makefile
+cp makes/Make.pfact    src/pfact/myarch/Makefile
+cp makes/Make.pgesv    src/pgesv/myarch/Makefile
+make[1]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top refresh_tst     arch=myarch
+make[1]: Entering directory '/home/arpita/hpl-2.3'
+cp makes/Make.matgen   testing/matgen/myarch/Makefile
+cp makes/Make.timer    testing/timer/myarch/Makefile
+cp makes/Make.pmatgen  testing/pmatgen/myarch/Makefile
+cp makes/Make.ptimer   testing/ptimer/myarch/Makefile
+cp makes/Make.ptest    testing/ptest/myarch/Makefile
+make[1]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top build_src       arch=myarch
+make[1]: Entering directory '/home/arpita/hpl-2.3'
+( cd src/auxil/myarch;         make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/src/auxil/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlacpy.o -c   ../HPL_dlacpy.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlatcpy.o -c   ../HPL_dlatcpy.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_fprintf.o -c   ../HPL_fprintf.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_warn.o -c   ../HPL_warn.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_abort.o -c   ../HPL_abort.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaprnt.o -c   ../HPL_dlaprnt.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlange.o -c   ../HPL_dlange.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlamch.o -c   ../HPL_dlamch.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_dlacpy.o           HPL_dlatcpy.o          HPL_fprintf.o HPL_warn.o             HPL_abort.o            HPL_dlaprnt.o HPL_dlange.o HPL_dlamch.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/src/auxil/myarch'
+( cd src/blas/myarch;          make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/src/blas/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dcopy.o -c   ../HPL_dcopy.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_daxpy.o -c   ../HPL_daxpy.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dscal.o -c   ../HPL_dscal.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_idamax.o -c   ../HPL_idamax.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dgemv.o -c   ../HPL_dgemv.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dtrsv.o -c   ../HPL_dtrsv.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dger.o -c   ../HPL_dger.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dgemm.o -c   ../HPL_dgemm.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dtrsm.o -c   ../HPL_dtrsm.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_dcopy.o            HPL_daxpy.o            HPL_dscal.o HPL_idamax.o           HPL_dgemv.o            HPL_dtrsv.o HPL_dger.o             HPL_dgemm.o            HPL_dtrsm.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/src/blas/myarch'
+( cd src/comm/myarch;          make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/src/comm/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_1ring.o -c   ../HPL_1ring.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_1rinM.o -c   ../HPL_1rinM.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_2ring.o -c   ../HPL_2ring.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_2rinM.o -c   ../HPL_2rinM.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_blong.o -c   ../HPL_blong.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_blonM.o -c   ../HPL_blonM.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_packL.o -c   ../HPL_packL.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_copyL.o -c   ../HPL_copyL.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_binit.o -c   ../HPL_binit.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_bcast.o -c   ../HPL_bcast.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_bwait.o -c   ../HPL_bwait.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_send.o -c   ../HPL_send.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_recv.o -c   ../HPL_recv.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_sdrv.o -c   ../HPL_sdrv.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_1ring.o            HPL_1rinM.o            HPL_2ring.o HPL_2rinM.o            HPL_blong.o            HPL_blonM.o HPL_packL.o            HPL_copyL.o            HPL_binit.o HPL_bcast.o            HPL_bwait.o            HPL_send.o HPL_recv.o             HPL_sdrv.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/src/comm/myarch'
+( cd src/grid/myarch;          make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/src/grid/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_grid_init.o -c   ../HPL_grid_init.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pnum.o -c   ../HPL_pnum.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_grid_info.o -c   ../HPL_grid_info.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_grid_exit.o -c   ../HPL_grid_exit.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_broadcast.o -c   ../HPL_broadcast.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_reduce.o -c   ../HPL_reduce.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_all_reduce.o -c   ../HPL_all_reduce.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_barrier.o -c   ../HPL_barrier.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_min.o -c   ../HPL_min.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_max.o -c   ../HPL_max.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_sum.o -c   ../HPL_sum.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_grid_init.o        HPL_pnum.o             HPL_grid_info.o HPL_grid_exit.o        HPL_broadcast.o        HPL_reduce.o HPL_all_reduce.o       HPL_barrier.o          HPL_min.o HPL_max.o              HPL_sum.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/src/grid/myarch'
+( cd src/panel/myarch;         make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/src/panel/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpanel_new.o -c   ../HPL_pdpanel_new.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpanel_init.o -c   ../HPL_pdpanel_init.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpanel_disp.o -c   ../HPL_pdpanel_disp.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpanel_free.o -c   ../HPL_pdpanel_free.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_pdpanel_new.o      HPL_pdpanel_init.o     HPL_pdpanel_disp.o HPL_pdpanel_free.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/src/panel/myarch'
+( cd src/pauxil/myarch;        make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/src/pauxil/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_indxg2l.o -c   ../HPL_indxg2l.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_indxg2lp.o -c   ../HPL_indxg2lp.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_indxg2p.o -c   ../HPL_indxg2p.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_indxl2g.o -c   ../HPL_indxl2g.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_infog2l.o -c   ../HPL_infog2l.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_numroc.o -c   ../HPL_numroc.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_numrocI.o -c   ../HPL_numrocI.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp00N.o -c   ../HPL_dlaswp00N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp10N.o -c   ../HPL_dlaswp10N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp01N.o -c   ../HPL_dlaswp01N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp01T.o -c   ../HPL_dlaswp01T.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp02N.o -c   ../HPL_dlaswp02N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp03N.o -c   ../HPL_dlaswp03N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp03T.o -c   ../HPL_dlaswp03T.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp04N.o -c   ../HPL_dlaswp04N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp04T.o -c   ../HPL_dlaswp04T.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp05N.o -c   ../HPL_dlaswp05N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp05T.o -c   ../HPL_dlaswp05T.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp06N.o -c   ../HPL_dlaswp06N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlaswp06T.o -c   ../HPL_dlaswp06T.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pwarn.o -c   ../HPL_pwarn.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pabort.o -c   ../HPL_pabort.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdlaprnt.o -c   ../HPL_pdlaprnt.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdlamch.o -c   ../HPL_pdlamch.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdlange.o -c   ../HPL_pdlange.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_indxg2l.o          HPL_indxg2lp.o         HPL_indxg2p.o HPL_indxl2g.o          HPL_infog2l.o          HPL_numroc.o HPL_numrocI.o          HPL_dlaswp00N.o        HPL_dlaswp10N.o HPL_dlaswp01N.o        HPL_dlaswp01T.o        HPL_dlaswp02N.o HPL_dlaswp03N.o        HPL_dlaswp03T.o        HPL_dlaswp04N.o HPL_dlaswp04T.o        HPL_dlaswp05N.o        HPL_dlaswp05T.o HPL_dlaswp06N.o        HPL_dlaswp06T.o        HPL_pwarn.o HPL_pabort.o           HPL_pdlaprnt.o         HPL_pdlamch.o HPL_pdlange.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/src/pauxil/myarch'
+( cd src/pfact/myarch;         make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/src/pfact/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlocmax.o -c   ../HPL_dlocmax.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlocswpN.o -c   ../HPL_dlocswpN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dlocswpT.o -c   ../HPL_dlocswpT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdmxswp.o -c   ../HPL_pdmxswp.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpancrN.o -c   ../HPL_pdpancrN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpancrT.o -c   ../HPL_pdpancrT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpanllN.o -c   ../HPL_pdpanllN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpanllT.o -c   ../HPL_pdpanllT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpanrlN.o -c   ../HPL_pdpanrlN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdpanrlT.o -c   ../HPL_pdpanrlT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdrpanllN.o -c   ../HPL_pdrpanllN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdrpanllT.o -c   ../HPL_pdrpanllT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdrpancrN.o -c   ../HPL_pdrpancrN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdrpancrT.o -c   ../HPL_pdrpancrT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdrpanrlN.o -c   ../HPL_pdrpanrlN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdrpanrlT.o -c   ../HPL_pdrpanrlT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdfact.o -c   ../HPL_pdfact.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_dlocmax.o          HPL_dlocswpN.o         HPL_dlocswpT.o HPL_pdmxswp.o          HPL_pdpancrN.o         HPL_pdpancrT.o HPL_pdpanllN.o         HPL_pdpanllT.o         HPL_pdpanrlN.o HPL_pdpanrlT.o         HPL_pdrpanllN.o        HPL_pdrpanllT.o HPL_pdrpancrN.o        HPL_pdrpancrT.o        HPL_pdrpanrlN.o HPL_pdrpanrlT.o        HPL_pdfact.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/src/pfact/myarch'
+( cd src/pgesv/myarch;         make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/src/pgesv/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pipid.o -c   ../HPL_pipid.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_plindx0.o -c   ../HPL_plindx0.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdlaswp00N.o -c   ../HPL_pdlaswp00N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdlaswp00T.o -c   ../HPL_pdlaswp00T.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_perm.o -c   ../HPL_perm.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_logsort.o -c   ../HPL_logsort.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_plindx10.o -c   ../HPL_plindx10.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_plindx1.o -c   ../HPL_plindx1.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_spreadN.o -c   ../HPL_spreadN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_spreadT.o -c   ../HPL_spreadT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_rollN.o -c   ../HPL_rollN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_rollT.o -c   ../HPL_rollT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_equil.o -c   ../HPL_equil.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdlaswp01N.o -c   ../HPL_pdlaswp01N.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdlaswp01T.o -c   ../HPL_pdlaswp01T.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdupdateNN.o -c   ../HPL_pdupdateNN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdupdateNT.o -c   ../HPL_pdupdateNT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdupdateTN.o -c   ../HPL_pdupdateTN.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdupdateTT.o -c   ../HPL_pdupdateTT.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdtrsv.o -c   ../HPL_pdtrsv.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdgesv0.o -c   ../HPL_pdgesv0.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdgesvK1.o -c   ../HPL_pdgesvK1.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdgesvK2.o -c   ../HPL_pdgesvK2.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdgesv.o -c   ../HPL_pdgesv.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_pipid.o            HPL_plindx0.o          HPL_pdlaswp00N.o HPL_pdlaswp00T.o       HPL_perm.o             HPL_logsort.o HPL_plindx10.o         HPL_plindx1.o          HPL_spreadN.o HPL_spreadT.o          HPL_rollN.o            HPL_rollT.o HPL_equil.o            HPL_pdlaswp01N.o       HPL_pdlaswp01T.o HPL_pdupdateNN.o       HPL_pdupdateNT.o       HPL_pdupdateTN.o HPL_pdupdateTT.o       HPL_pdtrsv.o           HPL_pdgesv0.o HPL_pdgesvK1.o         HPL_pdgesvK2.o         HPL_pdgesv.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/src/pgesv/myarch'
+make[1]: Leaving directory '/home/arpita/hpl-2.3'
+make -f Make.top build_tst       arch=myarch
+make[1]: Entering directory '/home/arpita/hpl-2.3'
+( cd testing/matgen/myarch;    make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/testing/matgen/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_dmatgen.o -c   ../HPL_dmatgen.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_ladd.o -c   ../HPL_ladd.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_lmul.o -c   ../HPL_lmul.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_xjumpm.o -c   ../HPL_xjumpm.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_jumpit.o -c   ../HPL_jumpit.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_rand.o -c   ../HPL_rand.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_setran.o -c   ../HPL_setran.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_dmatgen.o          HPL_ladd.o             HPL_lmul.o HPL_xjumpm.o           HPL_jumpit.o           HPL_rand.o HPL_setran.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/testing/matgen/myarch'
+( cd testing/timer/myarch;     make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/testing/timer/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_timer.o -c   ../HPL_timer.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_timer_cputime.o -c   ../HPL_timer_cputime.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_timer_walltime.o -c   ../HPL_timer_walltime.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_timer.o            HPL_timer_cputime.o    HPL_timer_walltime.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/testing/timer/myarch'
+( cd testing/pmatgen/myarch;   make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/testing/pmatgen/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdmatgen.o -c   ../HPL_pdmatgen.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_pdmatgen.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/testing/pmatgen/myarch'
+( cd testing/ptimer/myarch;    make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/testing/ptimer/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_ptimer.o -c   ../HPL_ptimer.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_ptimer_cputime.o -c   ../HPL_ptimer_cputime.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_ptimer_walltime.o -c   ../HPL_ptimer_walltime.c
+ar r /home/arpita/hpl-2.3/lib/myarch/libhpl.a  HPL_ptimer.o           HPL_ptimer_cputime.o   HPL_ptimer_walltime.o
+echo /home/arpita/hpl-2.3/lib/myarch/libhpl.a 
+/home/arpita/hpl-2.3/lib/myarch/libhpl.a
+touch lib.grd
+make[2]: Leaving directory '/home/arpita/hpl-2.3/testing/ptimer/myarch'
+( cd testing/ptest/myarch;     make )
+make[2]: Entering directory '/home/arpita/hpl-2.3/testing/ptest/myarch'
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pddriver.o -c   ../HPL_pddriver.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdinfo.o -c   ../HPL_pdinfo.c
+mpicc -I/home/arpita/hpl-2.3/include -o HPL_pdtest.o -c   ../HPL_pdtest.c
+mpicc  -o /home/arpita/hpl-2.3/bin/myarch/xhpl HPL_pddriver.o         HPL_pdinfo.o           HPL_pdtest.o /home/arpita/hpl-2.3/lib/myarch/libhpl.a  /usr/lib/x86_64-linux-gnu/libopenblas.so 
+make[2]: Leaving directory '/home/arpita/hpl-2.3/testing/ptest/myarch'
+make[1]: Leaving directory '/home/arpita/hpl-2.3'
+===== RUNNING =====
+===== JOB END =====
+Wed Apr 22 09:08:10 PM IST 2026

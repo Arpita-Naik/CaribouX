@@ -340,22 +340,24 @@ if __name__ == "__main__":
 
 
 import os
-import shutil
 import subprocess
 import time
 from datetime import datetime
 
 from core.sbatch_generator import generate_sbatch_script
+from hpc_apps.hpl.post_run import extract_results, store_results
 from hpc_apps.hpl.post_run import (
-    extract_results,
-    store_results,
-    append_hpl_avg,
-    append_hpl_iterations
+    append_hpl_history,
+    append_hpl_iterations,
+    append_hpl_avg
 )
 
 BASE_DIR = os.path.expanduser("~/hpl-2.3")
 
 
+# -------------------------------
+# UI Banner (same as STREAM)
+# -------------------------------
 def case_banner(case, stage):
     COLOR = "\033[96m"
     RESET = "\033[0m"
@@ -367,54 +369,81 @@ def case_banner(case, stage):
     print("*" * (WIDTH + 2) + RESET + "\n")
 
 
+# -------------------------------
+# Run directory (timestamp)
+# -------------------------------
 def get_run_dir(parser):
-    base_dir = os.path.join(parser.get_paths()["run_dir"], "hpl")
+    base_dir = parser.get_paths()["run_dir"]
     os.makedirs(base_dir, exist_ok=True)
 
     ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     run_dir = os.path.join(base_dir, f"case_{ts}")
-    os.makedirs(run_dir, exist_ok=True)
 
+    os.makedirs(run_dir, exist_ok=True)
     return run_dir
 
 
 def setup(run_dir):
-    os.makedirs(f"{run_dir}/bin", exist_ok=True)
     os.makedirs(f"{run_dir}/results", exist_ok=True)
 
 
 def is_binary_present():
     return os.path.exists(f"{BASE_DIR}/bin/myarch/xhpl")
 
-def generate_build_sbatch(run_dir):
+
+# -------------------------------
+# YAML → HPL.dat (SAFE FORMAT)
+# -------------------------------
+def generate_hpl_dat(parser):
+    problem = parser.get_problem()
+    grid = parser.get_process_grid()
+
+    path = f"{BASE_DIR}/bin/myarch"
+
+    content = f"""HPLinpack benchmark input file
+Innovative Computing Laboratory, University of Tennessee
+HPL.out      output file name (if any)
+6            device out (6=stdout,7=stderr,file)
+1            # of problems sizes (N)
+{problem["Ns"]}         Ns
+1            # of NBs
+{problem["NB"]}         NBs
+0            PMAP process mapping (0=Row-,1=Column-major)
+1            # of process grids (P x Q)
+{grid["P"]}            Ps
+{grid["Q"]}            Qs
+16.0         threshold
+1            # of panel fact
+0            PFACTs
+1            # of recursive stopping criterium
+2            NBMINs
+1            # of panels in recursion
+2            NDIVs
+1            # of recursive panel fact.
+0            RFACTs
+1            # of broadcast
+0            BCASTs
+1            # of lookahead depth
+0            DEPTHs
+2            SWAP
+64           swapping threshold
+0            L1 in
+0            U  in
+1            Equilibration
+8            memory alignment
+"""
+
+    with open(f"{path}/HPL.dat", "w") as f:
+        f.write(content)
+
+
+# -------------------------------
+# BUILD
+# -------------------------------
+def generate_build_sbatch(parser, run_dir):
     cmd = f"""
-cd ~
-
-if [ ! -d "hpl-2.3" ]; then
-    wget https://www.netlib.org/benchmark/hpl/hpl-2.3.tar.gz
-    tar -xzf hpl-2.3.tar.gz
-fi
-
-cd {BASE_DIR}
-rm -rf bin/myarch lib/myarch include/myarch
-cp setup/Make.Linux_PII_CBLAS Make.myarch
-
-sed -i 's/^ARCH.*/ARCH = myarch/' Make.myarch
-sed -i "s|^TOPdir.*|TOPdir = $HOME/hpl-2.3|" Make.myarch
-sed -i 's|^CC.*|CC = mpicc -I$(TOPdir)/include|' Make.myarch
-sed -i 's|^LINKER.*|LINKER = mpicc|' Make.myarch
-sed -i 's|^LAlib.*|LAlib = -lopenblas|' Make.myarch
-
-# 🔥 CRITICAL FIX (THIS IS WHAT WAS FAILING FOR 2 DAYS)
-sed -i 's|/usr/local/mpi/lib/libmpich.a||g' Make.myarch
-sed -i 's|-lmpich||g' Make.myarch
-
-# clean arch config properly
-make clean arch=myarch
-make arch=myarch
-
-chmod +x bin/myarch/xhpl
-cp bin/myarch/xhpl {run_dir}/bin/
+echo "Using pre-built HPL binary"
+ls ~/hpl-2.3/bin/myarch
 """
 
     return generate_sbatch_script(
@@ -422,32 +451,41 @@ cp bin/myarch/xhpl {run_dir}/bin/
         output_file=f"{run_dir}/build.out",
         nodes=1,
         ntasks=1,
-        time_limit="00:05:00",
+        time_limit="00:02:00",
         command=cmd,
         workdir="~"
     )
 
+
+# -------------------------------
+# RUN
+# -------------------------------
 def generate_run_sbatch(parser, run_dir):
     runtime = parser.get_runtime()
 
     cmd = f"""
-cp {BASE_DIR}/bin/myarch/HPL.dat .
-mpirun --oversubscribe -np {runtime["ntasks"]} ./xhpl
+cd ~/hpl-2.3/bin/myarch
+
+echo "===== RUNNING HPL (FRAMEWORK) ====="
+mpiexec --oversubscribe -np {runtime.get("ntasks", 4)} ./xhpl
 """
 
     return generate_sbatch_script(
         job_name="hpl_run",
         output_file=f"{run_dir}/hpl.out",
         nodes=1,
-        ntasks=runtime["ntasks"],
+        ntasks=runtime.get("ntasks", 4),
         time_limit=runtime["time"],
         command=cmd,
-        workdir=f"{run_dir}/bin"
+        workdir="~"
     )
 
 
-def submit(script):
-    res = subprocess.run(["sbatch", script], capture_output=True, text=True)
+# -------------------------------
+# SLURM helpers
+# -------------------------------
+def submit(script_path):
+    res = subprocess.run(["sbatch", script_path], capture_output=True, text=True)
     return res.stdout.strip().split()[-1]
 
 
@@ -456,9 +494,30 @@ def wait_for_job(job_id):
         res = subprocess.run(["squeue", "-j", job_id], capture_output=True, text=True)
         if job_id not in res.stdout:
             break
-        time.sleep(5)
+        time.sleep(1)
 
 
+# -------------------------------
+# Pretty output (like STREAM)
+# -------------------------------
+def show_hpl_summary(all_results):
+    print("\n")
+    print("╔══════════════════════════════════════╗")
+    print("║         HPL PERFORMANCE             ║")
+    print("╠══════╦══════════════════════════════╣")
+    print("║ Iter ║ GFLOPS                       ║")
+    print("╠══════╬══════════════════════════════╣")
+
+    for i, r in enumerate(all_results, 1):
+        val = round(r["gflops"], 4)
+        print(f"║ {str(i).ljust(4)} ║ {str(val).ljust(28)} ║")
+
+    print("╚══════════════════════════════════════╝\n")
+
+
+# -------------------------------
+# MAIN EXECUTION
+# -------------------------------
 def execute(parser, mode):
 
     print("[HPL] Execution started")
@@ -470,73 +529,67 @@ def execute(parser, mode):
     print(f"Run directory: {run_dir}")
 
     runtime = parser.get_runtime()
-    iterations = runtime.get("iterations", 1)
+    execution = parser.get_app_config().get("execution", {})
+    iterations = execution.get("iterations", 1)
 
     build_id = None
 
-    # 🔹 BUILD
+    # 🔥 generate config once
+    generate_hpl_dat(parser)
+
     if mode in ["build", "all"]:
         case_banner(case, "BUILD")
 
         if not is_binary_present():
-            script_path = f"{run_dir}/build.sbatch"
-            with open(script_path, "w") as f:
-                f.write(generate_build_sbatch(run_dir))
+            print("❌ HPL not built. Build manually first!")
+            return
 
-            build_id = submit(script_path)
-            print(f"Job Submitted (BUILD): {build_id}")
+        script_path = f"{run_dir}/build.sbatch"
+        with open(script_path, "w") as f:
+            f.write(generate_build_sbatch(parser, run_dir))
 
-            wait_for_job(build_id)
-            print("✔ BUILD DONE")
+        build_id = submit(script_path)
+        wait_for_job(build_id)
+        print("✔ BUILD DONE")
 
-        else:
-            shutil.copy(f"{BASE_DIR}/bin/myarch/xhpl", f"{run_dir}/bin/")
-            print("✔ Binary exists → Skipped build")
     if mode in ["run", "all"]:
         case_banner(case, "RUN")
 
         all_results = []
 
         for i in range(iterations):
-            print(f"\n--- Iteration {i+1}/{iterations} ---")
+            print(f"--- Iteration {i+1}/{iterations} ---")
 
             script_path = f"{run_dir}/run_{i}.sbatch"
             with open(script_path, "w") as f:
                 f.write(generate_run_sbatch(parser, run_dir))
 
             run_id = submit(script_path)
-            print(f"Job Submitted (RUN {i+1}): {run_id}")
-
             wait_for_job(run_id)
-            print(f"✔ RUN {i+1} DONE")
 
             results = extract_results(f"{run_dir}/hpl.out")
             all_results.append(results)
 
-        print("\nHPL Iteration Results:")
-        for i, r in enumerate(all_results, 1):
-            print(f"Iter {i}: {r['gflops']} GFLOPS")
+        gflops_values = [r["gflops"] for r in all_results]
+        append_hpl_iterations(gflops_values)
 
-        gflops_list = [r["gflops"] for r in all_results]
-
-        append_hpl_iterations(gflops_list)
-
-        avg = sum(gflops_list) / len(gflops_list)
+        avg = sum(gflops_values) / len(gflops_values)
         append_hpl_avg(avg)
+        show_hpl_summary(all_results)
 
-        store_results(
-            run_dir,
-            {"iterations": all_results, "average": avg},
-            {"build_job_id": build_id}
-        )
+        store_results(run_dir, all_results, {"build_job_id": build_id})
 
+        # 🔥 create shortcut (like STREAM)
         link_name = case
-        link_path = os.path.join(os.getcwd(), link_name)
+        current_dir = os.getcwd()
+        link_path = os.path.join(current_dir, link_name)
 
-        if os.path.exists(link_path):
+        if os.path.islink(link_path) or os.path.exists(link_path):
             os.remove(link_path)
 
         os.symlink(run_dir, link_path)
 
         print(f"\n👉 Shortcut created: {link_name}")
-        print(f"👉 Now run: cd {link_name}\n")
+        print(f"👉 Now you can run: cd {link_name}\n")
+
+        print("✔ ALL RUNS COMPLETED")

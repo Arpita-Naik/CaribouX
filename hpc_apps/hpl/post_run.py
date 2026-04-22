@@ -1,66 +1,75 @@
 import os
 import json
-import re
 
 
 def extract_results(output_file):
     if not os.path.exists(output_file):
-        return {"gflops": 0, "time": 0}
+        return {"gflops": 0}
+
+    gflops = 0.0
 
     with open(output_file, "r") as f:
-        data = f.read()
+        for line in f:
+            # HPL result line usually contains WR... and ends with Gflops value
+            if "WR" in line and "Gflops" not in line:
+                parts = line.split()
+                try:
+                    gflops = float(parts[-1])
+                except (ValueError, IndexError):
+                    continue
 
-    match = re.search(
-        r"WR\S+\s+\d+\s+\d+\s+\d+\s+\d+\s+([\d\.]+)\s+([\d\.e\+\-]+)",
-        data
-    )
-
-    if match:
-        time_val = float(match.group(1))
-        gflops_val = float(match.group(2))
-    else:
-        time_val = 0
-        gflops_val = 0
-
-    return {
-        "gflops": gflops_val,
-        "time": time_val
-    }
+    return {"gflops": gflops}
 
 
-def compute_efficiency(gflops, system_cfg):
-    cores = system_cfg["cores"]
-    freq = system_cfg["frequency"]
-    flops = system_cfg["flops_per_cycle"]
-
-    theoretical = cores * freq * flops
-
-    efficiency = (gflops / theoretical) * 100 if gflops else 0
-
-    return round(theoretical, 2), round(efficiency, 2)
-
-
-def show_summary(results, theoretical, efficiency):
-
+def show_summary_all(all_results):
     print("\n")
-    print("╔══════════════════════════════════════════════╗")
-    print("║            HPL PERFORMANCE SUMMARY           ║")
-    print("╠══════════════════════════════════════════════╣")
+    print("╔══════════════════════════════════════╗")
+    print("║         HPL PERFORMANCE             ║")
+    print("╠══════╦══════════════════════════════╣")
+    print("║ Iter ║ GFLOPS                       ║")
+    print("╠══════╬══════════════════════════════╣")
 
-    print(f"║ GFLOPS        : {str(results['gflops']).ljust(28)}║")
-    print(f"║ Time (sec)    : {str(results['time']).ljust(28)}║")
-    print(f"║ Theo Peak     : {str(theoretical) + ' GFLOPS':<28}║")
-    print(f"║ Efficiency    : {str(efficiency) + ' %':<28}║")
+    for i, r in enumerate(all_results, 1):
+        print(f"║ {str(i).ljust(4)} ║ {str(r['gflops']).ljust(28)} ║")
 
-    print("╚══════════════════════════════════════════════╝\n")
+    print("╚══════════════════════════════════════╝\n")
+
+
+def append_hpl_history(gflops):
+    FILE = "performance/data/hpl_history.json"
+
+    if os.path.exists(FILE):
+        with open(FILE, "r") as f:
+            history = json.load(f)
+    else:
+        history = []
+
+    history.append({"gflops": gflops})
+
+    with open(FILE, "w") as f:
+        json.dump(history, f, indent=4)
+
+
+def append_iteration_run(values):
+    FILE = "performance/data/hpl_iterations.json"
+
+    if os.path.exists(FILE):
+        with open(FILE, "r") as f:
+            data = json.load(f)
+    else:
+        data = []
+
+    data.append({"values": values})
+
+    with open(FILE, "w") as f:
+        json.dump(data, f, indent=4)
 
 
 def append_hpl_avg(avg):
-
     FILE = "performance/data/hpl_avg.json"
 
     if os.path.exists(FILE):
-        with open(FILE) as f:
+        with open(FILE, "r") as f:
             data = json.load(f)
     else:
         data = []
@@ -70,8 +79,22 @@ def append_hpl_avg(avg):
     with open(FILE, "w") as f:
         json.dump(data, f, indent=4)
 
-def append_hpl_iterations(values):
+def append_hpl_history(gflops):
+    FILE = "performance/data/hpl_history.json"
 
+    if os.path.exists(FILE):
+        with open(FILE) as f:
+            history = json.load(f)
+    else:
+        history = []
+
+    history.append({"gflops": gflops})
+
+    with open(FILE, "w") as f:
+        json.dump(history, f, indent=4)
+
+
+def append_hpl_iterations(values):
     FILE = "performance/data/hpl_iterations.json"
 
     if os.path.exists(FILE):
@@ -85,9 +108,22 @@ def append_hpl_iterations(values):
     with open(FILE, "w") as f:
         json.dump(data, f, indent=4)
 
-        
-def store_results(run_dir, results, job_ids):
 
+def append_hpl_avg(avg):
+    FILE = "performance/data/hpl_avg.json"
+
+    if os.path.exists(FILE):
+        with open(FILE) as f:
+            data = json.load(f)
+    else:
+        data = []
+
+    data.append({"avg": avg})
+
+    with open(FILE, "w") as f:
+        json.dump(data, f, indent=4)
+
+def store_results(run_dir, results, job_ids):
     results_dir = os.path.join(run_dir, "results")
     os.makedirs(results_dir, exist_ok=True)
 
