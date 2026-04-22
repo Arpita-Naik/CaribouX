@@ -1,4 +1,4 @@
-import os
+'''import os
 import shutil
 import subprocess
 import time
@@ -236,4 +236,182 @@ def execute():
 
 
 if __name__ == "__main__":
-    execute()
+    execute()'''
+
+import os
+import shutil
+import subprocess
+import time
+from datetime import datetime
+
+from core.sbatch_generator import generate_sbatch_script
+from hpc_apps.stream.post_run import (
+    extract_results,
+    store_results,
+    append_stream_history,
+    append_stream_avg,
+    append_iteration_run,
+    show_summary_all
+)
+from performance.graphs import plot_local_iterations
+
+BASE_DIR = os.path.expanduser("~")
+
+
+def case_banner(case, stage):
+    COLOR = "\033[96m"
+    RESET = "\033[0m"
+    WIDTH = 50
+    text = f"{case} | {stage}"
+
+    print("\n" + COLOR + "*" * (WIDTH + 2))
+    print("*" + text.center(WIDTH) + "*")
+    print("*" * (WIDTH + 2) + RESET + "\n")
+
+
+def get_run_dir(parser):
+    base_dir = parser.get_paths()["run_dir"]
+    os.makedirs(base_dir, exist_ok=True)
+
+    ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    run_dir = os.path.join(base_dir, f"case_{ts}")
+    os.makedirs(run_dir, exist_ok=True)
+    return run_dir
+
+
+def setup(run_dir):
+    os.makedirs(f"{run_dir}/bin", exist_ok=True)
+    os.makedirs(f"{run_dir}/results", exist_ok=True)
+
+
+def is_binary_present():
+    return os.path.exists(f"{BASE_DIR}/stream")
+
+
+def generate_build_sbatch(parser, run_dir):
+    cmd = f"""
+cd ~/STREAM
+if [ ! -f "stream" ]; then
+    gcc -O3 -fopenmp stream.c -o stream
+fi
+cp ~/STREAM/stream {run_dir}/bin/
+"""
+    return generate_sbatch_script(
+        job_name="stream_build",
+        output_file=f"{run_dir}/build.out",
+        nodes=1,
+        ntasks=1,
+        time_limit="00:02:00",
+        command=cmd,
+        workdir="~"
+    )
+
+
+def generate_run_sbatch(parser, run_dir):
+    runtime = parser.get_runtime()
+
+    cmd = f"""
+export OMP_NUM_THREADS={runtime["threads"]}
+./stream
+"""
+
+    return generate_sbatch_script(
+        job_name="stream_run",
+        output_file=f"{run_dir}/stream.out",
+        nodes=1,
+        ntasks=1,
+        time_limit=runtime["time"],
+        command=cmd,
+        workdir=f"{run_dir}/bin"
+    )
+
+
+def submit(script_path):
+    res = subprocess.run(["sbatch", script_path], capture_output=True, text=True)
+    return res.stdout.strip().split()[-1]
+
+
+def wait_for_job(job_id):
+    while True:
+        res = subprocess.run(["squeue", "-j", job_id], capture_output=True, text=True)
+        if job_id not in res.stdout:
+            break
+        time.sleep(1)
+
+
+def execute(parser, mode):
+
+    print("[STREAM] Execution started")
+
+    run_dir = get_run_dir(parser)
+    setup(run_dir)
+
+    case = os.path.basename(run_dir)
+    print(f"Run directory: {run_dir}")
+
+    runtime = parser.get_runtime()
+    iterations = runtime.get("iterations", 1)
+
+    build_id = None
+
+    if mode in ["build", "all"]:
+        case_banner(case, "BUILD")
+
+        if not is_binary_present():
+            script_path = f"{run_dir}/build.sbatch"
+            with open(script_path, "w") as f:
+                f.write(generate_build_sbatch(parser, run_dir))
+
+            build_id = submit(script_path)
+            print(f"Job Submitted (BUILD): {build_id}")
+            wait_for_job(build_id)
+            print("✔ BUILD DONE")
+        else:
+            shutil.copy(f"{BASE_DIR}/stream", f"{run_dir}/bin/")
+            print("✔ Binary exists → Skipped build")
+
+    if mode in ["run", "all"]:
+        case_banner(case, "RUN")
+
+        all_results = []
+
+        for i in range(iterations):
+            print(f"\n--- Iteration {i+1}/{iterations} ---")
+
+            script_path = f"{run_dir}/run_{i}.sbatch"
+            with open(script_path, "w") as f:
+                f.write(generate_run_sbatch(parser, run_dir))
+
+            run_id = submit(script_path)
+            print(f"Job Submitted (RUN {i+1}): {run_id}")
+
+            wait_for_job(run_id)
+            print(f"✔ RUN {i+1} DONE")
+
+            results = extract_results(f"{run_dir}/stream.out")
+
+            append_stream_history(results["Triad"])
+            all_results.append(results)
+
+        show_summary_all(all_results)
+
+        triads = [r["Triad"] for r in all_results]
+        append_iteration_run(triads)
+        avg = sum(triads) / len(triads)
+        append_stream_avg(avg)
+
+        store_results(
+            run_dir,
+            {"iterations": all_results, "average": avg},
+            {"build_job_id": build_id}
+        )
+        link_name = case  
+        current_dir = os.getcwd()
+
+        link_path = os.path.join(current_dir, link_name)
+        if os.path.islink(link_path) or os.path.exists(link_path):
+            os.remove(link_path)
+        os.symlink(run_dir, link_path)
+
+        print(f"\n👉 Shortcut created: {link_name}")
+        print(f"👉 Now you can run: cd {link_name}\n")

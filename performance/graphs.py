@@ -1,29 +1,96 @@
-import json
-import os
 import matplotlib.pyplot as plt
 
-def plot_performance(file_path, key, title):
 
-    if not os.path.exists(file_path):
-        print("No history found")
+def plot_local_iterations(values):
+
+    runs = list(range(1, len(values)+1))
+    avg = sum(values) / len(values)
+
+    plt.figure()
+
+    plt.bar(runs, values)
+    plt.axhline(avg, linestyle='--')
+
+    plt.title("STREAM Iteration Performance")
+    plt.xlabel("Iteration")
+    plt.ylabel("TRIAD")
+
+    plt.grid()
+    plt.show()
+
+def plot_last_iterations():
+
+    import json
+    import matplotlib.pyplot as plt
+
+    file = "performance/data/stream_iterations.json"
+
+    with open(file) as f:
+        data = json.load(f)
+
+    last = data[-1]["values"]
+
+    runs = list(range(1, len(last)+1))
+    avg = sum(last) / len(last)
+
+    plt.figure()
+    plt.bar(runs, last)
+    plt.axhline(avg, linestyle='--')
+
+    plt.show()
+
+def plot_avg_history():
+
+    import json
+    import os
+    import matplotlib.pyplot as plt
+
+    file = "performance/data/stream_avg.json"
+
+    if not os.path.exists(file):
+        print("No average history found")
         return
 
-    with open(file_path, "r") as f:
+    with open(file) as f:
         data = json.load(f)
 
     if len(data) == 0:
         print("No data to plot")
         return
 
-    values = [entry[key] for entry in data]
+    values = [d["avg"] for d in data]
     runs = list(range(1, len(values) + 1))
 
     plt.figure()
-    plt.plot(runs, values, marker='o')
 
-    plt.title(title)
+    plt.bar(runs, values)
+
+    plt.title("STREAM Average Performance per Run")
     plt.xlabel("Run Number")
-    plt.ylabel(key.upper())
+    plt.ylabel("Average TRIAD")
+
+    plt.grid()
+    plt.show()
+
+def plot_hpl_avg():
+
+    import json
+    import matplotlib.pyplot as plt
+
+    file = "performance/data/hpl_avg.json"
+
+    with open(file) as f:
+        data = json.load(f)
+
+    values = [d["avg"] for d in data]
+    runs = list(range(1, len(values)+1))
+
+    plt.figure()
+    plt.bar(runs, values)
+
+    plt.title("HPL Average Performance")
+    plt.xlabel("Run Number")
+    plt.ylabel("GFLOPS")
 
     plt.grid()
     plt.show()

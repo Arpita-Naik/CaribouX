@@ -15,3 +15,7 @@ build:
   metadata:
     scheduler: "slurm"
     system: "single-node"
+build:
+  paths:
+    base_dir: /home/arpita/hpc_runs
+    run_dir: /home/arpita/hpc_runs

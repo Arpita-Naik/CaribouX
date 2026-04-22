@@ -1,8 +1,7 @@
-import re
-import json
 import os
+import json
+import re
 
-from performance.tracker import load_history, save_history, analyze
 
 def extract_results(output_file):
     if not os.path.exists(output_file):
@@ -28,6 +27,7 @@ def extract_results(output_file):
         "time": time_val
     }
 
+
 def compute_efficiency(gflops, system_cfg):
     cores = system_cfg["cores"]
     freq = system_cfg["frequency"]
@@ -35,15 +35,13 @@ def compute_efficiency(gflops, system_cfg):
 
     theoretical = cores * freq * flops
 
-    if gflops == 0:
-        efficiency = 0
-    else:
-        efficiency = (gflops / theoretical) * 100
+    efficiency = (gflops / theoretical) * 100 if gflops else 0
 
     return round(theoretical, 2), round(efficiency, 2)
 
 
-def show_summary(results, theoretical, efficiency, baseline, delta, status):
+def show_summary(results, theoretical, efficiency):
+
     print("\n")
     print("╔══════════════════════════════════════════════╗")
     print("║            HPL PERFORMANCE SUMMARY           ║")
@@ -54,14 +52,41 @@ def show_summary(results, theoretical, efficiency, baseline, delta, status):
     print(f"║ Theo Peak     : {str(theoretical) + ' GFLOPS':<28}║")
     print(f"║ Efficiency    : {str(efficiency) + ' %':<28}║")
 
-    print(f"║ Baseline      : {str(round(baseline, 2)) + ' GFLOPS':<28}║")
-    status_line = f"{status} ({delta:+.1f}%)"
-    print(f"║ Status        : {status_line.ljust(28)}║")
-
     print("╚══════════════════════════════════════════════╝\n")
 
 
-def store_results(run_dir, results, theoretical, efficiency, job_ids):
+def append_hpl_avg(avg):
+
+    FILE = "performance/data/hpl_avg.json"
+
+    if os.path.exists(FILE):
+        with open(FILE) as f:
+            data = json.load(f)
+    else:
+        data = []
+
+    data.append({"avg": avg})
+
+    with open(FILE, "w") as f:
+        json.dump(data, f, indent=4)
+
+def append_hpl_iterations(values):
+
+    FILE = "performance/data/hpl_iterations.json"
+
+    if os.path.exists(FILE):
+        with open(FILE) as f:
+            data = json.load(f)
+    else:
+        data = []
+
+    data.append({"values": values})
+
+    with open(FILE, "w") as f:
+        json.dump(data, f, indent=4)
+
+        
+def store_results(run_dir, results, job_ids):
 
     results_dir = os.path.join(run_dir, "results")
     os.makedirs(results_dir, exist_ok=True)
@@ -69,33 +94,5 @@ def store_results(run_dir, results, theoretical, efficiency, job_ids):
     with open(f"{results_dir}/job_id.json", "w") as f:
         json.dump(job_ids, f, indent=4)
 
-    with open(f"{results_dir}/gflops.json", "w") as f:
-        json.dump({"gflops": results["gflops"]}, f, indent=4)
-
-    with open(f"{results_dir}/efficiency.json", "w") as f:
-        json.dump({"efficiency": efficiency}, f, indent=4)
-
-    summary = {
-        "gflops": results["gflops"],
-        "time": results["time"],
-        "theoretical": theoretical,
-        "efficiency": efficiency
-    }
-
     with open(f"{results_dir}/summary.json", "w") as f:
-        json.dump(summary, f, indent=4)
-
-
-def analyze_and_display(results, theoretical, efficiency):
-
-    FILE = "performance/data/hpl_history.json"
-
-    history = load_history(FILE)
-
-    gflops = results["gflops"]
-
-    baseline, delta, status = analyze(gflops, history, "gflops")
-
-    history.append({"gflops": gflops})
-    save_history(FILE, history)
-    show_summary(results, theoretical, efficiency, baseline, delta, status)
+        json.dump(results, f, indent=4)

@@ -10,6 +10,7 @@ stream:
   runtime:
     threads: 2
     time: "00:02:00"
+    iterations: 3
 
   execution:
     binary: "stream"
