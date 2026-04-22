@@ -54,7 +54,7 @@ def main():
         if module == "python":
             run_module("modules.install_python_module")
         elif module == "openmpi":
-            run_module("modules.install_openmpi_module")
+            run_module("modules.install_openmpi_module", sudo=True)
         elif module == "preprocess":
             run_module("slurm.preprocess_slurm")
         elif module == "slurm":

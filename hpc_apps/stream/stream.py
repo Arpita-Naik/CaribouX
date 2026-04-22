@@ -255,7 +255,7 @@ from hpc_apps.stream.post_run import (
 )
 from performance.graphs import plot_local_iterations
 
-BASE_DIR = os.path.expanduser("~")
+BASE_DIR = os.path.expanduser("~/STREAM")
 
 
 def case_banner(case, stage):
@@ -290,12 +290,27 @@ def is_binary_present():
 
 def generate_build_sbatch(parser, run_dir):
     cmd = f"""
-cd ~/STREAM
-if [ ! -f "stream" ]; then
-    gcc -O3 -fopenmp stream.c -o stream
+cd ~
+
+# clone if not exists
+if [ ! -d "STREAM" ]; then
+    git clone https://github.com/jeffhammond/STREAM.git
 fi
+
+cd ~/STREAM
+
+# build if not exists
+if [ ! -f "stream" ]; then
+    echo "Building STREAM..."
+    gcc -O3 -fopenmp stream.c -o stream
+else
+    echo "✔ Binary exists → skipping build"
+fi
+
+# copy binary
 cp ~/STREAM/stream {run_dir}/bin/
 """
+
     return generate_sbatch_script(
         job_name="stream_build",
         output_file=f"{run_dir}/build.out",
@@ -305,7 +320,6 @@ cp ~/STREAM/stream {run_dir}/bin/
         command=cmd,
         workdir="~"
     )
-
 
 def generate_run_sbatch(parser, run_dir):
     runtime = parser.get_runtime()

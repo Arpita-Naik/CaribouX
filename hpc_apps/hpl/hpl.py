@@ -396,7 +396,7 @@ if [ ! -d "hpl-2.3" ]; then
 fi
 
 cd {BASE_DIR}
-
+rm -rf bin/myarch lib/myarch include/myarch
 cp setup/Make.Linux_PII_CBLAS Make.myarch
 
 sed -i 's/^ARCH.*/ARCH = myarch/' Make.myarch
@@ -410,7 +410,7 @@ sed -i 's|/usr/local/mpi/lib/libmpich.a||g' Make.myarch
 sed -i 's|-lmpich||g' Make.myarch
 
 # clean arch config properly
-make arch=myarch clean
+make clean arch=myarch
 make arch=myarch
 
 chmod +x bin/myarch/xhpl
@@ -456,7 +456,7 @@ def wait_for_job(job_id):
         res = subprocess.run(["squeue", "-j", job_id], capture_output=True, text=True)
         if job_id not in res.stdout:
             break
-        time.sleep(1)
+        time.sleep(5)
 
 
 def execute(parser, mode):
