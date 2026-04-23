@@ -10,12 +10,11 @@ def extract_results(output_file):
 
     with open(output_file, "r") as f:
         for line in f:
-            # HPL result line usually contains WR... and ends with Gflops value
             if "WR" in line and "Gflops" not in line:
                 parts = line.split()
                 try:
                     gflops = float(parts[-1])
-                except (ValueError, IndexError):
+                except:
                     continue
 
     return {"gflops": gflops}
@@ -30,54 +29,10 @@ def show_summary_all(all_results):
     print("╠══════╬══════════════════════════════╣")
 
     for i, r in enumerate(all_results, 1):
-        print(f"║ {str(i).ljust(4)} ║ {str(r['gflops']).ljust(28)} ║")
+        print(f"║ {str(i).ljust(4)} ║ {str(round(r['gflops'],4)).ljust(28)} ║")
 
     print("╚══════════════════════════════════════╝\n")
 
-
-def append_hpl_history(gflops):
-    FILE = "performance/data/hpl_history.json"
-
-    if os.path.exists(FILE):
-        with open(FILE, "r") as f:
-            history = json.load(f)
-    else:
-        history = []
-
-    history.append({"gflops": gflops})
-
-    with open(FILE, "w") as f:
-        json.dump(history, f, indent=4)
-
-
-def append_iteration_run(values):
-    FILE = "performance/data/hpl_iterations.json"
-
-    if os.path.exists(FILE):
-        with open(FILE, "r") as f:
-            data = json.load(f)
-    else:
-        data = []
-
-    data.append({"values": values})
-
-    with open(FILE, "w") as f:
-        json.dump(data, f, indent=4)
-
-
-def append_hpl_avg(avg):
-    FILE = "performance/data/hpl_avg.json"
-
-    if os.path.exists(FILE):
-        with open(FILE, "r") as f:
-            data = json.load(f)
-    else:
-        data = []
-
-    data.append({"avg": avg})
-
-    with open(FILE, "w") as f:
-        json.dump(data, f, indent=4)
 
 def append_hpl_history(gflops):
     FILE = "performance/data/hpl_history.json"
@@ -122,6 +77,7 @@ def append_hpl_avg(avg):
 
     with open(FILE, "w") as f:
         json.dump(data, f, indent=4)
+
 
 def store_results(run_dir, results, job_ids):
     results_dir = os.path.join(run_dir, "results")

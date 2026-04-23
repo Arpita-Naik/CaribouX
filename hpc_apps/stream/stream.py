@@ -322,22 +322,29 @@ cp ~/STREAM/stream {run_dir}/bin/
         workdir="~"
     )
 
-def generate_run_sbatch(parser, run_dir):
+def generate_run_sbatch(parser, run_dir,i):
     runtime = parser.get_runtime()
+    iterations = runtime.get("iterations", 1)
 
     cmd = f"""
+cd {run_dir}/bin
 export OMP_NUM_THREADS={runtime["threads"]}
-./stream
+
+for i in $(seq 0 {iterations-1})
+do
+    echo "===== RUN $i ====="
+    ./stream > {run_dir}/run_$i.out
+done
 """
 
     return generate_sbatch_script(
         job_name="stream_run",
-        output_file=f"{run_dir}/stream.out",
+        output_file=f"{run_dir}/stream_{i}.out",  # master log
         nodes=1,
         ntasks=1,
         time_limit=runtime["time"],
         command=cmd,
-        workdir=f"{run_dir}/bin"
+        workdir="~"
     )
 
 
@@ -353,6 +360,44 @@ def wait_for_job(job_id):
             break
         time.sleep(1)
 
+def stream_log(file, job_id):
+    while not os.path.exists(file):
+        time.sleep(1)
+
+    with open(file, "r") as f:
+        f.seek(0, 2)
+
+        while True:
+            line = f.readline()
+
+            if line:
+                print(line, end="")
+            else:
+                res = subprocess.run(
+                    ["squeue", "-j", job_id],
+                    capture_output=True,
+                    text=True
+                )
+
+                if job_id not in res.stdout:
+                    break
+
+                time.sleep(0.5)
+
+def collect_logs(run_dir):
+    results_dir = os.path.join(run_dir, "results")
+
+    if os.path.exists(f"{run_dir}/build.out"):
+        shutil.copy(f"{run_dir}/build.out", f"{results_dir}/build.log")
+
+    for file in os.listdir(run_dir):
+        if file.startswith("stream_") and file.endswith(".out"):
+            shutil.copy(
+                os.path.join(run_dir, file),
+                os.path.join(results_dir, file.replace(".out", ".log"))
+            )
+
+    
 
 def execute(parser, mode):
 
@@ -379,6 +424,7 @@ def execute(parser, mode):
 
             build_id = submit(script_path)
             print(f"Job Submitted (BUILD): {build_id}")
+            stream_log(f"{run_dir}/build.out", build_id)
             wait_for_job(build_id)
             print("✔ BUILD DONE")
         else:
@@ -395,15 +441,15 @@ def execute(parser, mode):
 
             script_path = f"{run_dir}/run_{i}.sbatch"
             with open(script_path, "w") as f:
-                f.write(generate_run_sbatch(parser, run_dir))
+                f.write(generate_run_sbatch(parser, run_dir,i))
 
             run_id = submit(script_path)
             print(f"Job Submitted (RUN {i+1}): {run_id}")
-
+            stream_log(f"{run_dir}/stream_{i}.out", run_id)
             wait_for_job(run_id)
             print(f"✔ RUN {i+1} DONE")
 
-            results = extract_results(f"{run_dir}/stream.out")
+            results = extract_results(f"{run_dir}/run_{i}.out")
 
             append_stream_history(results["Triad"])
             all_results.append(results)
@@ -414,7 +460,8 @@ def execute(parser, mode):
         append_iteration_run(triads)
         avg = sum(triads) / len(triads)
         append_stream_avg(avg)
-
+        collect_logs(run_dir)
+        print("Logs stored in results/")
         store_results(
             run_dir,
             {"iterations": all_results, "average": avg},
@@ -428,5 +475,5 @@ def execute(parser, mode):
             os.remove(link_path)
         os.symlink(run_dir, link_path)
 
-        print(f"\n👉 Shortcut created: {link_name}")
-        print(f"👉 Now you can run: cd {link_name}\n")
+        print(f"\n Shortcut created: {link_name}")
+        print(f"Now you can run: cd {link_name}\n")

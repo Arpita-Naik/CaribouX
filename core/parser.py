@@ -22,3 +22,4 @@ class Parser:
     # ✅ ADD THIS
     def get_process_grid(self):
         return self.cfg[self.app]["process_grid"]
+    
