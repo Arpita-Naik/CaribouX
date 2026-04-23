@@ -82,7 +82,8 @@ class RunManager:
         self.app = args.app
         self.do_build = args.build
         self.do_run = args.run
-        self.plot = args.plot   # now this is "avg" or "iterations"
+        self.plot = args.plot  
+        self.profile = bool(args.profile)
 
         cfg = load_all_configs(self.app)
         self.parser = Parser(cfg, self.app)
@@ -91,7 +92,7 @@ class RunManager:
 
         paths = self.parser.get_paths()
         print("[RunManager] Paths:", paths)
-
+        print(f"[RunManager] Profiling: {self.profile}")
         if self.plot:
 
             if self.app == "stream":
@@ -129,11 +130,11 @@ class RunManager:
 
         if self.app == "stream":
             from hpc_apps.stream import stream
-            stream.execute(self.parser, mode)
+            stream.execute(self.parser, mode,self.profile)
 
         elif self.app == "hpl":
             from hpc_apps.hpl import hpl
-            hpl.execute(self.parser, mode)
+            hpl.execute(self.parser, mode,self.profile)
 
         else:
             print("Invalid app")

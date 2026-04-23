@@ -252,10 +252,12 @@ from hpc_apps.stream.post_run import (
     append_stream_history,
     append_stream_avg,
     append_iteration_run,
+    extract_perf,
+    append_perf_history,   
     show_summary_all
 )
 from performance.graphs import plot_local_iterations
-
+from hpc_apps.stream.post_run import write_perf_summary
 BASE_DIR = os.path.expanduser("~/STREAM")
 
 
@@ -283,7 +285,7 @@ def get_run_dir(parser):
 def setup(run_dir):
     os.makedirs(f"{run_dir}/bin", exist_ok=True)
     os.makedirs(f"{run_dir}/results", exist_ok=True)
-
+    os.makedirs(f"{run_dir}/profiling", exist_ok=True)
 
 def is_binary_present():
     return os.path.exists(f"{BASE_DIR}/stream")
@@ -322,31 +324,36 @@ cp ~/STREAM/stream {run_dir}/bin/
         workdir="~"
     )
 
-def generate_run_sbatch(parser, run_dir,i):
+def generate_run_sbatch(parser, run_dir, i, profile=False):
     runtime = parser.get_runtime()
-    iterations = runtime.get("iterations", 1)
 
-    cmd = f"""
+    if profile:
+        cmd = f"""
 cd {run_dir}/bin
 export OMP_NUM_THREADS={runtime["threads"]}
 
-for i in $(seq 0 {iterations-1})
-do
-    echo "===== RUN $i ====="
-    ./stream > {run_dir}/run_$i.out
-done
+echo "===== RUN {i} (PROFILE) ====="
+perf stat -o {run_dir}/profiling/perf_{i}.out \
+./stream > {run_dir}/run_{i}.out
+"""
+    else:
+        cmd = f"""
+cd {run_dir}/bin
+export OMP_NUM_THREADS={runtime["threads"]}
+
+echo "===== RUN {i} ====="
+./stream > {run_dir}/run_{i}.out
 """
 
     return generate_sbatch_script(
-        job_name="stream_run",
-        output_file=f"{run_dir}/stream_{i}.out",  # master log
+        job_name=f"stream_run_{i}",
+        output_file=f"{run_dir}/stream_{i}.out",
         nodes=1,
         ntasks=1,
         time_limit=runtime["time"],
         command=cmd,
         workdir="~"
     )
-
 
 def submit(script_path):
     res = subprocess.run(["sbatch", script_path], capture_output=True, text=True)
@@ -399,7 +406,7 @@ def collect_logs(run_dir):
 
     
 
-def execute(parser, mode):
+def execute(parser, mode,profile=False):
 
     print("[STREAM] Execution started")
 
@@ -441,7 +448,7 @@ def execute(parser, mode):
 
             script_path = f"{run_dir}/run_{i}.sbatch"
             with open(script_path, "w") as f:
-                f.write(generate_run_sbatch(parser, run_dir,i))
+                f.write(generate_run_sbatch(parser, run_dir,i,profile))
 
             run_id = submit(script_path)
             print(f"Job Submitted (RUN {i+1}): {run_id}")
@@ -452,7 +459,17 @@ def execute(parser, mode):
             results = extract_results(f"{run_dir}/run_{i}.out")
 
             append_stream_history(results["Triad"])
-            all_results.append(results)
+            if profile:
+                perf_res = extract_perf(f"{run_dir}/profiling/perf_{i}.out")
+                combined = {**results, **perf_res}
+                append_perf_history({
+                   "ipc": perf_res["ipc"],
+                  "triad": results["Triad"]
+                })
+                write_perf_summary(run_dir,i,results["Triad"],perf_res["ipc"])
+                all_results.append(combined)
+            else:
+                all_results.append(results)
 
         show_summary_all(all_results)
 

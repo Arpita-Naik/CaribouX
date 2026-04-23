@@ -348,11 +348,14 @@ from datetime import datetime
 from core.sbatch_generator import generate_sbatch_script
 from hpc_apps.hpl.post_run import (
     extract_results,
-    store_results,
+    show_summary_all,
     append_hpl_history,
     append_hpl_iterations,
     append_hpl_avg,
-    show_summary_all
+    store_results,
+    extract_perf,          
+    append_perf_history,   
+    write_perf_summary   
 )
 
 BASE_DIR = os.path.expanduser("~/hpl-2.3")
@@ -382,7 +385,7 @@ def get_run_dir(parser):
 
 def setup(run_dir):
     os.makedirs(f"{run_dir}/results", exist_ok=True)
-
+    os.makedirs(f"{run_dir}/profiling", exist_ok=True)
 
 def is_binary_present():
     return os.path.exists(f"{BASE_DIR}/bin/myarch/xhpl")
@@ -393,8 +396,8 @@ def generate_hpl_dat(parser):
     grid = parser.get_process_grid()
 
     path = f"{BASE_DIR}/bin/myarch"
-    if not os.path.exists(path) or not os.path.exists(f"{path}/xhpl"):
-        raise RuntimeError("HPL not built properly. Cannot generate HPL.dat")
+    #if not os.path.exists(path) or not os.path.exists(f"{path}/xhpl"):
+        #raise RuntimeError("HPL not built properly. Cannot generate HPL.dat")
     if not os.path.exists(f"{path}/xhpl"):
         print("HPL binary missing.")
         return
@@ -468,7 +471,7 @@ if [ ! -f "$HOME/hpl-2.3/bin/myarch/xhpl" ]; then
     make arch=myarch
 
     if [ ! -f "$HOME/hpl-2.3/bin/myarch/xhpl" ]; then
-        echo "❌ BUILD FAILED"
+        echo " BUILD FAILED"
         exit 1
     else
         echo "✔ BUILD SUCCESS"
@@ -488,18 +491,27 @@ fi
         command=cmd,
         workdir="~"
     )
-
-def generate_run_sbatch(parser, run_dir, i):
+def generate_run_sbatch(parser, run_dir, i, profile=False):
     runtime = parser.get_runtime()
 
-    cmd = f"""
+    if profile:
+        cmd = f"""
+cd {run_dir}/bin
+echo "===== RUNNING HPL (PROFILE Iteration {i}) ====="
+
+perf stat -o {run_dir}/profiling/perf_{i}.out \
+mpiexec --oversubscribe -np {runtime.get("ntasks", 4)} ./xhpl
+"""
+    else:
+        cmd = f"""
 cd {run_dir}/bin
 echo "===== RUNNING HPL (Iteration {i}) ====="
+
 mpiexec --oversubscribe -np {runtime.get("ntasks", 4)} ./xhpl
 """
 
     return generate_sbatch_script(
-        job_name=f"hpl_run_{i}",   
+        job_name=f"hpl_run_{i}",
         output_file=f"{run_dir}/run_{i}.out",
         nodes=1,
         ntasks=runtime.get("ntasks", 4),
@@ -565,15 +577,18 @@ def collect_logs(run_dir):
     os.makedirs(results_dir, exist_ok=True)
 
     build_out = os.path.join(run_dir, "build.out")
-    run_out = os.path.join(run_dir, "hpl.out")
 
     if os.path.exists(build_out):
         shutil.copy(build_out, os.path.join(results_dir, "build.log"))
 
-    if os.path.exists(run_out):
-        shutil.copy(run_out, os.path.join(results_dir, "run.log"))
+    for file in os.listdir(run_dir):
+        if file.startswith("run_") and file.endswith(".out"):
+            shutil.copy(
+                os.path.join(run_dir, file),
+                os.path.join(results_dir, file.replace(".out", ".log"))
+            )
 
-def execute(parser, mode):
+def execute(parser, mode,profile=False):
 
     print("[HPL] Execution started")
 
@@ -588,8 +603,6 @@ def execute(parser, mode):
     iterations = execution.get("iterations", 1)
 
     build_id = None
-
-    #generate_hpl_dat(parser)
 
     if mode in ["build", "all"]:
         case_banner(case, "BUILD")
@@ -619,7 +632,7 @@ def execute(parser, mode):
 
             script_path = f"{run_dir}/run_{i}.sbatch"
             with open(script_path, "w") as f:
-                f.write(generate_run_sbatch(parser, run_dir,i))
+                f.write(generate_run_sbatch(parser, run_dir,i,profile))
 
             run_id = submit(script_path)
             wait_for_job(run_id)
@@ -627,7 +640,11 @@ def execute(parser, mode):
             results = extract_results(f"{run_dir}/run_{i}.out")
 
             append_hpl_history(results["gflops"])
-
+            
+            if profile:
+                perf_res = extract_perf(f"{run_dir}/profiling/perf_{i}.out")
+                append_perf_history({"ipc": perf_res["ipc"],"gflops": results["gflops"]}, app="hpl")
+                write_perf_summary(run_dir,i,results["gflops"],perf_res["ipc"])
             all_results.append(results)
 
         gflops_values = [r["gflops"] for r in all_results]

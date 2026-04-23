@@ -34,6 +34,72 @@ def show_summary_all(all_results):
     print("╚══════════════════════════════════════╝\n")
 
 
+def extract_perf(file):
+    data = {"instructions": 0, "cycles": 0, "ipc": 0}
+
+    if not os.path.exists(file):
+        return data
+
+    with open(file) as f:
+        for line in f:
+            if "cpu_core/instructions" in line:
+                data["instructions"] = float(line.split()[0].replace(",", ""))
+            elif "cpu_core/cycles" in line:
+                data["cycles"] = float(line.split()[0].replace(",", ""))
+
+    if data["cycles"] > 0:
+        data["ipc"] = data["instructions"] / data["cycles"]
+
+    return data
+
+
+# -------------------------------
+# BOTTLENECK DETECTION
+# -------------------------------
+def detect_bottleneck(ipc):
+    if ipc < 0.6:
+        return "Memory"
+    elif ipc < 1.2:
+        return "Balanced"
+    else:
+        return "Compute"
+
+
+# -------------------------------
+# WRITE SUMMARY FILE
+# -------------------------------
+def write_perf_summary(run_dir, i, gflops, ipc):
+    bottleneck = detect_bottleneck(ipc)
+
+    summary = f"GFLOPS: {gflops} | IPC: {round(ipc,2)} | Bottleneck: {bottleneck}"
+
+    out_file = f"{run_dir}/profiling/perf_{i}.summary.txt"
+
+    with open(out_file, "w") as f:
+        f.write(summary + "\n")
+
+
+# -------------------------------
+# PERF HISTORY (SEPARATE FILE)
+# -------------------------------
+def append_perf_history(data, app="hpl"):
+
+    FILE = f"performance/data/perf_{app}_history.json"
+
+    os.makedirs("performance/data", exist_ok=True)
+
+    if os.path.exists(FILE):
+        with open(FILE) as f:
+            history = json.load(f)
+    else:
+        history = []
+
+    history.append(data)
+
+    with open(FILE, "w") as f:
+        json.dump(history, f, indent=4)
+
+
 def append_hpl_history(gflops):
     FILE = "performance/data/hpl_history.json"
 
