@@ -9,13 +9,14 @@ def plot_local_iterations(values):
     plt.figure()
 
     plt.bar(runs, values)
+    plt.xticks(runs)
     plt.axhline(avg, linestyle='--')
 
     plt.title("STREAM Iteration Performance")
     plt.xlabel("Iteration")
     plt.ylabel("TRIAD")
 
-    plt.grid()
+    plt.grid(axis='y', linestyle='', alpha=0.6)
     plt.show()
 
 def plot_last_iterations():
@@ -35,6 +36,7 @@ def plot_last_iterations():
 
     plt.figure()
     plt.bar(runs, last)
+    plt.xticks(runs)
     plt.axhline(avg, linestyle='--')
 
     plt.show()
@@ -64,12 +66,12 @@ def plot_avg_history():
     plt.figure()
 
     plt.bar(runs, values)
-
+    plt.xticks(runs)
     plt.title("STREAM Average Performance per Run")
     plt.xlabel("Run Number")
     plt.ylabel("Average TRIAD")
 
-    plt.grid()
+    plt.grid(axis='y', linestyle='', alpha=0.6)
     plt.show()
 
 def plot_hpl_avg():
@@ -87,12 +89,12 @@ def plot_hpl_avg():
 
     plt.figure()
     plt.bar(runs, values)
-
+    plt.xticks(runs)
     plt.title("HPL Average Performance")
     plt.xlabel("Run Number")
     plt.ylabel("GFLOPS")
 
-    plt.grid()
+    plt.grid(axis='y', linestyle='', alpha=0.6)
     plt.show()
     
 def plot_hpl_last_iterations():
@@ -121,11 +123,12 @@ def plot_hpl_last_iterations():
 
     plt.figure()
     plt.bar(runs, last)
+    plt.xticks(runs)
     plt.axhline(avg, linestyle='--')
 
     plt.title("HPL Iteration Performance")
     plt.xlabel("Iteration")
     plt.ylabel("GFLOPS")
 
-    plt.grid()
+    plt.grid(axis='y', linestyle='', alpha=0.6)
     plt.show()

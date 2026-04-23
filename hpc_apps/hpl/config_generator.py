@@ -1,9 +1,12 @@
-def generate_hpl_dat(cfg, output_path):
-    Ns = cfg["problem"]["Ns"]
-    NB = cfg["problem"]["NB"]
+def generate_hpl_dat(parser, output_path):
+    problem = parser.get_problem()
+    grid = parser.get_process_grid()
 
-    P = cfg["process_grid"]["P"]
-    Q = cfg["process_grid"]["Q"]
+    Ns = problem["Ns"]
+    NB = problem["NB"]
+
+    P = grid["P"]
+    Q = grid["Q"]
 
     content = f"""HPLinpack benchmark input file
 Innovative Computing Laboratory, University of Tennessee
@@ -19,23 +22,23 @@ HPL.out      output file name (if any)
 {Q}          Qs
 16.0         threshold
 1            # of panel fact
-2            PFACTs (0=left, 1=Crout, 2=Right)
+2            PFACTs
 1            # of recursive stopping criterium
-4            NBMINs (>= 1)
+4            NBMINs
 1            # of panels in recursion
 2            NDIVs
 1            # of recursive panel fact.
-2            RFACTs (0=left, 1=Crout, 2=Right)
+2            RFACTs
 1            # of broadcast
-1            BCASTs (0=1rg,1=1rM,2=2rg,3=2rM)
+1            BCASTs
 1            # of lookahead depth
-0            DEPTHs (>=0)
-2            SWAP (0=bin-exch,1=long,2=mix)
+0            DEPTHs
+2            SWAP
 64           swapping threshold
-0            L1 in (0=transposed,1=no-transposed)
-0            U  in (0=transposed,1=no-transposed)
-1            Equilibration (0=no,1=yes)
-8            memory alignment in double (> 0)
+0            L1 in
+0            U  in
+1            Equilibration
+8            memory alignment
 """
 
     with open(output_path, "w") as f:

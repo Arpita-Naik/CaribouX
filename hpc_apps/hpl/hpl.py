@@ -344,7 +344,7 @@ import subprocess
 import time
 import shutil
 from datetime import datetime
-
+from hpc_apps.hpl.config_generator import generate_hpl_dat
 from core.sbatch_generator import generate_sbatch_script
 from hpc_apps.hpl.post_run import (
     extract_results,
@@ -386,17 +386,18 @@ def get_run_dir(parser):
 def setup(run_dir):
     os.makedirs(f"{run_dir}/results", exist_ok=True)
     os.makedirs(f"{run_dir}/profiling", exist_ok=True)
+    os.makedirs(f"{run_dir}/bin", exist_ok=True)
 
 def is_binary_present():
     return os.path.exists(f"{BASE_DIR}/bin/myarch/xhpl")
 
 
-def generate_hpl_dat(parser):
+'''def generate_hpl_dat(parser):
     problem = parser.get_problem()
     grid = parser.get_process_grid()
 
     path = f"{BASE_DIR}/bin/myarch"
-    #if not os.path.exists(path) or not os.path.exists(f"{path}/xhpl"):
+    if not os.path.exists(path) or not os.path.exists(f"{path}/xhpl"):
         #raise RuntimeError("HPL not built properly. Cannot generate HPL.dat")
     if not os.path.exists(f"{path}/xhpl"):
         print("HPL binary missing.")
@@ -437,7 +438,7 @@ HPL.out      output file name (if any)
 """
 
     with open(f"{path}/HPL.dat", "w") as f:
-        f.write(content)
+        f.write(content)'''
 
 def generate_build_sbatch(parser, run_dir):
     cmd = f"""
@@ -491,28 +492,39 @@ fi
         command=cmd,
         workdir="~"
     )
-def generate_run_sbatch(parser, run_dir, i, profile=False):
+
+def generate_run_sbatch(parser, run_dir, profile=False):
     runtime = parser.get_runtime()
+    execution = parser.get_app_config().get("execution", {})
+    iterations = execution.get("iterations", 1)
 
     if profile:
         cmd = f"""
 cd {run_dir}/bin
-echo "===== RUNNING HPL (PROFILE Iteration {i}) ====="
 
-perf stat -o {run_dir}/profiling/perf_{i}.out \
-mpiexec --oversubscribe -np {runtime.get("ntasks", 4)} ./xhpl
+for i in $(seq 0 {iterations-1})
+do
+    echo "===== RUN $i (PROFILE) ====="
+
+    perf stat -o {run_dir}/profiling/perf_$i.out \\
+    mpiexec --oversubscribe -np {runtime.get("ntasks", 4)} ./xhpl > {run_dir}/run_$i.out
+done
 """
     else:
         cmd = f"""
 cd {run_dir}/bin
-echo "===== RUNNING HPL (Iteration {i}) ====="
 
-mpiexec --oversubscribe -np {runtime.get("ntasks", 4)} ./xhpl
+for i in $(seq 0 {iterations-1})
+do
+    echo "===== RUN $i ====="
+
+    mpiexec --oversubscribe -np {runtime.get("ntasks", 4)} ./xhpl > {run_dir}/run_$i.out
+done
 """
 
     return generate_sbatch_script(
-        job_name=f"hpl_run_{i}",
-        output_file=f"{run_dir}/run_{i}.out",
+        job_name="hpl_run_all",
+        output_file=f"{run_dir}/run_all.out",
         nodes=1,
         ntasks=runtime.get("ntasks", 4),
         time_limit=runtime["time"],
@@ -624,19 +636,18 @@ def execute(parser, mode,profile=False):
 
     if mode in ["run", "all"]:
         case_banner(case, "RUN")
-        generate_hpl_dat(parser)
+        generate_hpl_dat(parser, f"{run_dir}/bin/HPL.dat")
         all_results = []
+        script_path = f"{run_dir}/run.sbatch"
+        with open(script_path, "w") as f:
+            f.write(generate_run_sbatch(parser, run_dir, profile))
+
+        print("Submitting single job for all iterations...")
+        run_id = submit(script_path)
+        wait_for_job(run_id)
 
         for i in range(iterations):
             print(f"--- Iteration {i+1}/{iterations} ---")
-
-            script_path = f"{run_dir}/run_{i}.sbatch"
-            with open(script_path, "w") as f:
-                f.write(generate_run_sbatch(parser, run_dir,i,profile))
-
-            run_id = submit(script_path)
-            wait_for_job(run_id)
-
             results = extract_results(f"{run_dir}/run_{i}.out")
 
             append_hpl_history(results["gflops"])
