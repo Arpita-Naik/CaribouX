@@ -19,7 +19,7 @@ class Parser:
     def get_problem(self):
         return self.cfg[self.app]["problem"]
 
-    # ✅ ADD THIS
+
     def get_process_grid(self):
         return self.cfg[self.app]["process_grid"]
     

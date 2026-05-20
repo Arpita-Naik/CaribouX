@@ -290,8 +290,10 @@ def setup(run_dir):
 def is_binary_present():
     return os.path.exists(f"{BASE_DIR}/stream")
 
-
 def generate_build_sbatch(parser, run_dir):
+
+    binary = parser.get_app_config().get("execution", {}).get("binary", "stream")
+
     cmd = f"""
 cd ~
 
@@ -310,8 +312,7 @@ else
     echo "✔ Binary exists → skipping build"
 fi
 
-# copy binary
-cp ~/STREAM/stream {run_dir}/bin/
+cp ~/STREAM/stream {run_dir}/bin/{binary}
 """
 
     return generate_sbatch_script(
@@ -323,9 +324,11 @@ cp ~/STREAM/stream {run_dir}/bin/
         command=cmd,
         workdir="~"
     )
-
 def generate_run_sbatch(parser, run_dir, i, profile=False):
     runtime = parser.get_runtime()
+
+    execution = parser.get_app_config().get("execution", {})
+    binary = execution.get("binary", "stream")
 
     if profile:
         cmd = f"""
@@ -334,7 +337,7 @@ export OMP_NUM_THREADS={runtime["threads"]}
 
 echo "===== RUN {i} (PROFILE) ====="
 perf stat -o {run_dir}/profiling/perf_{i}.out \
-./stream > {run_dir}/run_{i}.out
+./{binary} > {run_dir}/run_{i}.out
 """
     else:
         cmd = f"""
@@ -342,7 +345,7 @@ cd {run_dir}/bin
 export OMP_NUM_THREADS={runtime["threads"]}
 
 echo "===== RUN {i} ====="
-./stream > {run_dir}/run_{i}.out
+./{binary} > {run_dir}/run_{i}.out
 """
 
     return generate_sbatch_script(
@@ -435,7 +438,9 @@ def execute(parser, mode,profile=False):
             wait_for_job(build_id)
             print("✔ BUILD DONE")
         else:
-            shutil.copy(f"{BASE_DIR}/stream", f"{run_dir}/bin/")
+            binary = parser.get_app_config().get("execution", {}).get("binary", "stream")
+            shutil.copy(f"{BASE_DIR}/stream", f"{run_dir}/bin/{binary}")
+            #shutil.copy(f"{BASE_DIR}/stream", f"{run_dir}/bin/")
             print("✔ Binary exists → Skipped build")
 
     if mode in ["run", "all"]:

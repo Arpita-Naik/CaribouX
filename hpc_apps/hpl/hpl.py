@@ -392,54 +392,6 @@ def is_binary_present():
     return os.path.exists(f"{BASE_DIR}/bin/myarch/xhpl")
 
 
-'''def generate_hpl_dat(parser):
-    problem = parser.get_problem()
-    grid = parser.get_process_grid()
-
-    path = f"{BASE_DIR}/bin/myarch"
-    if not os.path.exists(path) or not os.path.exists(f"{path}/xhpl"):
-        #raise RuntimeError("HPL not built properly. Cannot generate HPL.dat")
-    if not os.path.exists(f"{path}/xhpl"):
-        print("HPL binary missing.")
-        return
-
-    
-    content = f"""HPLinpack benchmark input file
-Innovative Computing Laboratory, University of Tennessee
-HPL.out      output file name (if any)
-6            device out (6=stdout,7=stderr,file)
-1            # of problems sizes (N)
-{problem["Ns"]}         Ns
-1            # of NBs
-{problem["NB"]}         NBs
-0            PMAP process mapping (0=Row-,1=Column-major)
-1            # of process grids (P x Q)
-{grid["P"]}            Ps
-{grid["Q"]}            Qs
-16.0         threshold
-1            # of panel fact
-0            PFACTs
-1            # of recursive stopping criterium
-2            NBMINs
-1            # of panels in recursion
-2            NDIVs
-1            # of recursive panel fact.
-0            RFACTs
-1            # of broadcast
-0            BCASTs
-1            # of lookahead depth
-0            DEPTHs
-2            SWAP
-64           swapping threshold
-0            L1 in
-0            U  in
-1            Equilibration
-8            memory alignment
-"""
-
-    with open(f"{path}/HPL.dat", "w") as f:
-        f.write(content)'''
-
 def generate_build_sbatch(parser, run_dir):
     cmd = f"""
 echo "===== HPL BUILD STAGE ====="

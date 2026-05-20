@@ -3,7 +3,7 @@ def generate_sbatch_script(
     output_file,
     nodes,
     ntasks,
-    time_limit,   # ✅ changed
+    time_limit,   
     command,
     workdir
 ):

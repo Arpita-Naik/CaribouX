@@ -53,9 +53,6 @@ def extract_perf(file):
     return data
 
 
-# -------------------------------
-# BOTTLENECK DETECTION
-# -------------------------------
 def detect_bottleneck(ipc):
     if ipc < 0.6:
         return "Memory"
@@ -64,10 +61,6 @@ def detect_bottleneck(ipc):
     else:
         return "Compute"
 
-
-# -------------------------------
-# WRITE SUMMARY FILE
-# -------------------------------
 def write_perf_summary(run_dir, i, gflops, ipc):
     bottleneck = detect_bottleneck(ipc)
 
@@ -78,10 +71,6 @@ def write_perf_summary(run_dir, i, gflops, ipc):
     with open(out_file, "w") as f:
         f.write(summary + "\n")
 
-
-# -------------------------------
-# PERF HISTORY (SEPARATE FILE)
-# -------------------------------
 def append_perf_history(data, app="hpl"):
 
     FILE = f"performance/data/perf_{app}_history.json"

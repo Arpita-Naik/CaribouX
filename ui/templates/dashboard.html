@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>HPC Control Center</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- ChartJS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body class="bg-[#050B18] text-white overflow-hidden">
+
+<div class="flex h-screen">
+
+    <!-- SIDEBAR -->
+    <div class="w-64 bg-[#081120] border-r border-slate-800 flex flex-col">
+
+        <!-- LOGO -->
+        <div class="p-6 border-b border-slate-800">
+
+            <h1 class="text-2xl font-bold text-blue-400">
+
+                <i class="fa-solid fa-microchip"></i>
+
+                HPC Control
+
+            </h1>
+
+        </div>
+
+
+        <!-- MENU -->
+        <div class="flex-1 p-4 space-y-2">
+
+            <div class="bg-blue-600 p-3 rounded-xl cursor-pointer">
+
+                <i class="fa-solid fa-chart-line mr-2"></i>
+
+                Dashboard
+
+            </div>
+
+            <div class="hover:bg-slate-800 p-3 rounded-xl cursor-pointer">
+
+                <i class="fa-solid fa-cube mr-2"></i>
+
+                Modules
+
+            </div>
+
+            <div class="hover:bg-slate-800 p-3 rounded-xl cursor-pointer">
+
+                <i class="fa-solid fa-bolt mr-2"></i>
+
+                Benchmarks
+
+            </div>
+
+            <div class="hover:bg-slate-800 p-3 rounded-xl cursor-pointer">
+
+                <i class="fa-solid fa-server mr-2"></i>
+
+                SLURM Jobs
+
+            </div>
+
+            <div class="hover:bg-slate-800 p-3 rounded-xl cursor-pointer">
+
+                <i class="fa-solid fa-clock-rotate-left mr-2"></i>
+
+                Run History
+
+            </div>
+
+            <div class="hover:bg-slate-800 p-3 rounded-xl cursor-pointer">
+
+                <i class="fa-solid fa-file-lines mr-2"></i>
+
+                Logs
+
+            </div>
+
+        </div>
+
+
+        <!-- QUICK ACTIONS -->
+        <div class="p-4 border-t border-slate-800 space-y-3">
+
+            <button
+                onclick="runCommand('hpcctl --module slurm')"
+                class="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded-xl">
+
+                Install SLURM
+
+            </button>
+
+
+            <button
+                onclick="runCommand('hpcctl --module openmpi')"
+                class="w-full bg-green-600 hover:bg-green-700 p-3 rounded-xl">
+
+                Install OpenMPI
+
+            </button>
+
+
+            <button
+                onclick="runCommand('python3 caribou.py hpl')"
+                class="w-full bg-yellow-500 hover:bg-yellow-600 p-3 rounded-xl">
+
+                Run HPL Benchmark
+
+            </button>
+
+
+            <button
+                onclick="runCommand('python3 caribou.py stream')"
+                class="w-full bg-purple-600 hover:bg-purple-700 p-3 rounded-xl">
+
+                Run STREAM Benchmark
+
+            </button>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- MAIN -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+
+        <!-- TOPBAR -->
+        <div class="h-20 bg-[#081120] border-b border-slate-800 flex items-center justify-between px-8">
+
+            <div>
+
+                <h1 class="text-2xl font-bold">
+                    Dashboard
+                </h1>
+
+                <p class="text-slate-400 text-sm">
+                    Monitor and manage your HPC environment
+                </p>
+
+            </div>
+
+
+            <div class="flex items-center gap-6">
+
+                <div>
+
+                    <p class="text-sm text-slate-400">
+                        Cluster Status
+                    </p>
+
+                    <p id="statusBadge"
+                       class="text-green-400 font-bold">
+
+                       ONLINE
+
+                    </p>
+
+                </div>
+
+
+                <div class="w-12 h-12 rounded-full bg-slate-700">
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- CONTENT -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+
+
+            <!-- METRIC CARDS -->
+            <div class="grid grid-cols-5 gap-5">
+
+                <div class="bg-[#081120] rounded-2xl p-5 border border-slate-800">
+
+                    <p class="text-slate-400 text-sm">
+                        Total Nodes
+                    </p>
+
+                    <h2 class="text-4xl mt-2 font-bold text-blue-400">
+                        1
+                    </h2>
+
+                </div>
+
+
+                <div class="bg-[#081120] rounded-2xl p-5 border border-slate-800">
+
+                    <p class="text-slate-400 text-sm">
+                        Running Jobs
+                    </p>
+
+                    <h2 id="jobId"
+                        class="text-4xl mt-2 font-bold text-pink-400">
+
+                        0
+
+                    </h2>
+
+                </div>
+
+
+                <div class="bg-[#081120] rounded-2xl p-5 border border-slate-800">
+
+                    <p class="text-slate-400 text-sm">
+                        GFLOPS
+                    </p>
+
+                    <h2 id="gflops"
+                        class="text-4xl mt-2 font-bold text-cyan-400">
+
+                        -
+
+                    </h2>
+
+                </div>
+
+
+                <div class="bg-[#081120] rounded-2xl p-5 border border-slate-800">
+
+                    <p class="text-slate-400 text-sm">
+                        Execution State
+                    </p>
+
+                    <h2 id="execState"
+                        class="text-2xl mt-3 font-bold text-green-400">
+
+                        IDLE
+
+                    </h2>
+
+                </div>
+
+
+                <div class="bg-[#081120] rounded-2xl p-5 border border-slate-800">
+
+                    <p class="text-slate-400 text-sm">
+                        Current Command
+                    </p>
+
+                    <p id="commandText"
+                       class="mt-3 text-sm break-all">
+
+                       None
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- MAIN GRID -->
+            <div class="grid grid-cols-3 gap-6">
+
+                <!-- RECENT RUNS -->
+                <div class="bg-[#081120] rounded-2xl border border-slate-800 p-5 flex flex-col h-[500px]">
+
+                    <h2 class="text-xl font-bold mb-5">
+
+                        Recent Runs
+
+                    </h2>
+
+                    <div id="runsPanel"
+                         class="space-y-3 overflow-y-auto flex-1">
+
+                    </div>
+
+                </div>
+
+
+
+                <!-- TERMINAL -->
+                <div class="col-span-2 bg-[#081120] rounded-2xl border border-slate-800 flex flex-col h-[500px]">
+
+                    <div class="flex items-center justify-between p-4 border-b border-slate-800">
+
+                        <h2 class="text-xl font-bold">
+
+                            Live Terminal Output
+
+                        </h2>
+
+
+                        <div class="flex gap-2">
+
+                            <button
+                                class="bg-slate-800 px-4 py-2 rounded-lg">
+
+                                Clear
+
+                            </button>
+
+                            <button
+                                class="bg-blue-600 px-4 py-2 rounded-lg">
+
+                                Pause
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="flex-1 bg-black overflow-y-auto p-5">
+
+                        <pre id="terminal"
+                             class="text-green-400 text-sm whitespace-pre-wrap"></pre>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- RUN DETAILS -->
+            <div class="bg-[#081120] rounded-2xl border border-slate-800 p-5">
+
+                <div class="flex items-center justify-between mb-5">
+
+                    <h2 class="text-xl font-bold">
+
+                        Selected Run Details
+
+                    </h2>
+
+                    <div id="selectedRunName"
+                         class="text-slate-400">
+
+                         No Run Selected
+
+                    </div>
+
+                </div>
+
+
+                <div id="runDetails"
+                     class="bg-black rounded-xl p-5 h-[300px] overflow-y-auto">
+
+                    <pre class="text-green-400 text-sm">
+
+Click a run to view logs...
+
+                    </pre>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- BOTTOM GRID -->
+            <div class="grid grid-cols-3 gap-6">
+
+                <!-- CHART -->
+                <div class="col-span-2 bg-[#081120] rounded-2xl border border-slate-800 p-5">
+
+                    <h2 class="text-xl font-bold mb-5">
+
+                        Cluster Resource Usage
+
+                    </h2>
+
+                    <canvas id="usageChart"></canvas>
+
+                </div>
+
+
+
+                <!-- MODULE STATUS -->
+                <div class="bg-[#081120] rounded-2xl border border-slate-800 p-5">
+
+                    <h2 class="text-xl font-bold mb-5">
+
+                        Module Status
+
+                    </h2>
+
+                    <div class="space-y-4">
+
+                        <div class="flex justify-between">
+
+                            <span>SLURM</span>
+
+                            <span class="text-green-400">
+                                INSTALLED
+                            </span>
+
+                        </div>
+
+                        <div class="flex justify-between">
+
+                            <span>OpenMPI</span>
+
+                            <span class="text-green-400">
+                                INSTALLED
+                            </span>
+
+                        </div>
+
+                        <div class="flex justify-between">
+
+                            <span>Python</span>
+
+                            <span class="text-green-400">
+                                INSTALLED
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="/static/js/dashboard.js"></script>
+
+</body>
+</html>
