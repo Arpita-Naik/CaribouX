@@ -1,95 +1,204 @@
-const terminal = document.getElementById("terminal");
+const terminal =
+    document.getElementById("terminal");
+
+const runsPanel =
+    document.getElementById("runsPanel");
 
 
+
+// ======================================================
 // RUN COMMAND
+// ======================================================
+
 async function runCommand(command) {
 
-    terminal.innerHTML = "";
+    terminal.innerHTML = `
 
-    await fetch("/execute", {
+[INFO] Starting execution...
 
-        method: "POST",
+`;
 
-        headers: {
-            "Content-Type": "application/json"
-        },
+    try {
 
-        body: JSON.stringify({
-            command: command
-        })
+        await fetch("/execute", {
 
-    });
+            method: "POST",
+
+            headers: {
+
+                "Content-Type": "application/json"
+
+            },
+
+            body: JSON.stringify({
+
+                command: command
+
+            })
+
+        });
+
+    }
+
+    catch (error) {
+
+        terminal.innerHTML = `
+
+[ERROR] Failed to start execution.
+
+`;
+
+        console.error(error);
+
+    }
 
 }
 
 
 
-// UPDATE DASHBOARD
+// ======================================================
+// UPDATE LIVE TERMINAL
+// ======================================================
+
 async function updateDashboard() {
 
-    const response = await fetch("/status");
+    try {
 
-    const data = await response.json();
+        const response =
+            await fetch("/status");
 
-    // STATUS
-    document.getElementById("statusBadge").innerText =
-        data.status;
+        const data =
+            await response.json();
 
-    document.getElementById("execState").innerText =
-        data.status;
+        // TERMINAL
+        terminal.innerHTML =
+            (data.logs || []).join("\n");
 
-    // COMMAND
-    document.getElementById("commandText").innerText =
-        data.current_command || "None";
+        terminal.scrollTop =
+            terminal.scrollHeight;
 
-    // JOB ID
-    document.getElementById("jobId").innerText =
-        data.job_id || "0";
+        // STATUS BADGE
+        const statusElement =
+            document.getElementById("statusBadge");
 
-    // GFLOPS
-    document.getElementById("gflops").innerText =
-        data.gflops || "-";
+        if (statusElement) {
 
-    // TERMINAL
-    terminal.innerHTML = data.logs.join("\n");
+            statusElement.innerText =
+                data.status || "IDLE";
 
-    terminal.scrollTop = terminal.scrollHeight;
+            if (data.status === "RUNNING") {
+
+                statusElement.className =
+                    "text-yellow-400 font-bold";
+
+            }
+
+            else if (data.status === "SUCCESS") {
+
+                statusElement.className =
+                    "text-green-400 font-bold";
+
+            }
+
+            else if (data.status === "FAILED") {
+
+                statusElement.className =
+                    "text-red-400 font-bold";
+
+            }
+
+            else {
+
+                statusElement.className =
+                    "text-slate-400 font-bold";
+
+            }
+
+        }
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+    }
 
 }
 
 
 
-// LOAD RUNS
+// ======================================================
+// LOAD RUN EXPLORER
+// ======================================================
+
 async function loadRuns() {
 
-    const response = await fetch("/runs");
+    try {
 
-    const runs = await response.json();
+        const response =
+            await fetch("/runs");
 
-    const panel = document.getElementById("runsPanel");
+        const runs =
+            await response.json();
 
-    panel.innerHTML = "";
+        runsPanel.innerHTML = "";
 
-    runs.forEach(run => {
+        if (runs.length === 0) {
 
-        panel.innerHTML += `
+            runsPanel.innerHTML = `
 
-            <div
-                onclick="openRun('${run}')"
+                <div class="text-slate-400 text-sm">
 
-                class="bg-slate-900 p-3 rounded-xl border border-slate-800 hover:border-blue-500 cursor-pointer transition">
+                    No execution runs found.
+
+                </div>
+
+            `;
+
+            return;
+
+        }
+
+        runs.forEach(run => {
+
+            const card =
+                document.createElement("div");
+
+            card.className = `
+
+                bg-slate-900
+                hover:bg-slate-800
+                border
+                border-slate-800
+                rounded-xl
+                p-4
+                cursor-pointer
+                transition
+                duration-200
+
+            `;
+
+            card.onclick = function () {
+
+                window.location.href =
+                    `/run/${run}`;
+
+            };
+
+            card.innerHTML = `
 
                 <div class="flex justify-between items-center">
 
                     <div>
 
-                        <p class="text-green-400 text-sm">
+                        <p class="text-green-400 text-sm font-bold">
 
                             SUCCESS
 
                         </p>
 
-                        <p class="mt-1 text-sm break-all">
+                        <p class="mt-2 text-sm break-all">
 
                             ${run}
 
@@ -97,109 +206,180 @@ async function loadRuns() {
 
                     </div>
 
+                    <div>
+
+                        <i class="fa-solid fa-arrow-up-right-from-square text-slate-500"></i>
+
+                    </div>
+
                 </div>
 
-            </div>
+            `;
 
-        `;
+            runsPanel.appendChild(card);
 
-    });
+        });
+
+    }
+
+    catch (error) {
+
+        console.error(error);
+
+    }
 
 }
 
 
 
-// OPEN SPECIFIC RUN
-async function openRun(runName) {
+// ======================================================
+// NAGIOS METRICS
+// ======================================================
 
-    const response = await fetch(`/run/${runName}`);
+async function loadNagiosMetrics() {
 
-    const data = await response.json();
+    try {
 
-    document.getElementById("selectedRunName").innerText =
-        runName;
+        const response =
+            await fetch("/nagios_metrics");
 
-    const details = document.getElementById("runDetails");
+        const data =
+            await response.json();
 
-    details.innerHTML = "";
+        // CPU
+        const cpu =
+            document.getElementById("cpuMetric");
 
-    if (data.logs.length === 0) {
+        if (cpu) {
 
-        details.innerHTML = `
+            cpu.innerText =
+                data.cpu || "N/A";
 
-            <p class="text-red-400">
+        }
 
-                No logs found.
+        // MEMORY
+        const memory =
+            document.getElementById("memoryMetric");
 
-            </p>
+        if (memory) {
 
-        `;
+            memory.innerText =
+                data.memory || "N/A";
 
-        return;
+        }
+
+        // DISK
+        const disk =
+            document.getElementById("diskMetric");
+
+        if (disk) {
+
+            disk.innerText =
+                data.disk || "N/A";
+
+        }
+
+        // SSH
+        const ssh =
+            document.getElementById("sshMetric");
+
+        if (ssh) {
+
+            ssh.innerText =
+                data.ssh || "N/A";
+
+        }
+
+        // SLURM
+        const slurm =
+            document.getElementById("slurmMetric");
+
+        if (slurm) {
+
+            slurm.innerText =
+                data.slurm || "N/A";
+
+        }
+
+        // OPENMPI
+        const mpi =
+            document.getElementById("mpiMetric");
+
+        if (mpi) {
+
+            mpi.innerText =
+                data.mpi || "N/A";
+
+        }
+
+        // NODE
+        const node =
+            document.getElementById("nodeMetric");
+
+        if (node) {
+
+            node.innerText =
+                data.node || "ONLINE";
+
+        }
+
     }
 
-    data.logs.forEach(log => {
+    catch (error) {
 
-        details.innerHTML += `
+        console.error(error);
 
-            <div class="mb-6 border-b border-slate-800 pb-5">
-
-                <h3 class="text-blue-400 mb-3 font-bold">
-
-                    ${log.file}
-
-                </h3>
-
-                <pre class="text-green-400 text-sm whitespace-pre-wrap">
-
-${log.content}
-
-                </pre>
-
-            </div>
-
-        `;
-
-    });
+    }
 
 }
 
 
 
-// CHART
-const ctx = document.getElementById('usageChart');
+// ======================================================
+// LIVE CLOCK
+// ======================================================
 
-new Chart(ctx, {
+function updateClock() {
 
-    type: 'line',
+    const clock =
+        document.getElementById("liveClock");
 
-    data: {
+    if (clock) {
 
-        labels: ['1', '2', '3', '4', '5', '6'],
+        const now =
+            new Date();
 
-        datasets: [
-
-            {
-                label: 'CPU %',
-                data: [12, 19, 8, 15, 10, 17],
-                borderColor: '#3b82f6'
-            },
-
-            {
-                label: 'Memory %',
-                data: [20, 25, 18, 22, 19, 30],
-                borderColor: '#a855f7'
-            }
-
-        ]
+        clock.innerText =
+            now.toLocaleTimeString();
 
     }
 
-});
+}
 
 
 
-// AUTO UPDATE
+// ======================================================
+// INITIAL LOAD
+// ======================================================
+
+loadRuns();
+
+updateDashboard();
+
+loadNagiosMetrics();
+
+updateClock();
+
+
+
+// ======================================================
+// AUTO REFRESH
+// ======================================================
+
 setInterval(updateDashboard, 1000);
 
-setInterval(loadRuns, 3000);
+setInterval(loadRuns, 5000);
+
+setInterval(loadNagiosMetrics, 3000);
+
+setInterval(updateClock, 1000);

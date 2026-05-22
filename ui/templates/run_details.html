@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Run Details</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+</head>
+
+<body class="bg-[#050B18] text-white overflow-hidden">
+
+<div class="flex h-screen">
+
+    <!-- SIDEBAR -->
+    <div class="w-80 bg-[#081120] border-r border-slate-800 flex flex-col">
+
+        <div class="p-5 border-b border-slate-800">
+
+            <h1 class="text-xl font-bold text-blue-400">
+
+                {{ run_name }}
+
+            </h1>
+
+            <p class="text-sm text-slate-400 mt-2">
+
+                Execution Files
+
+            </p>
+
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-2">
+
+            {% for file in files %}
+
+            <a
+                href="/file/{{ run_name }}/{{ file.name }}"
+                class="block bg-slate-900 hover:bg-slate-800 p-3 rounded-xl border border-slate-800">
+
+                <i class="fa-solid fa-file-lines mr-2 text-blue-400"></i>
+
+                {{ file.name }}
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+
+    <!-- VIEWER -->
+    <div class="flex-1 flex flex-col">
+
+        <!-- TOPBAR -->
+        <div class="h-20 bg-[#081120] border-b border-slate-800 flex items-center justify-between px-8">
+
+            <div>
+
+                <h1 class="text-2xl font-bold">
+
+                    HPC Run Explorer
+
+                </h1>
+
+                <p class="text-sm text-slate-400">
+
+                    Interactive Execution Viewer
+
+                </p>
+
+            </div>
+
+            <a
+                href="/"
+                class="bg-blue-600 hover:bg-blue-700 px-5 py-2 rounded-xl">
+
+                Back Dashboard
+
+            </a>
+
+        </div>
+
+
+        <div class="flex-1 bg-black overflow-y-auto p-5">
+
+<pre class="text-green-400 text-sm whitespace-pre-wrap">
+
+Select a file from the sidebar.
+
+</pre>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

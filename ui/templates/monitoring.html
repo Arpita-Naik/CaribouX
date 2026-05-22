@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>CaribouX Monitoring</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+</head>
+
+<body class="bg-[#050B18] text-white">
+
+<div class="flex h-screen">
+
+    <!-- SIDEBAR -->
+    <div class="w-64 bg-[#081120] border-r border-slate-800 flex flex-col">
+
+        <div class="p-6 border-b border-slate-800">
+
+            <h1 class="text-2xl font-bold text-blue-400">
+
+                CaribouX
+
+            </h1>
+
+            <p class="text-xs text-slate-400 mt-2">
+
+                Monitoring Center
+
+            </p>
+
+        </div>
+
+        <div class="flex-1 p-4 space-y-2">
+
+            <a href="/"
+               class="block hover:bg-slate-800 p-3 rounded-xl">
+
+                Dashboard
+
+            </a>
+
+            <a href="/monitoring"
+               class="block bg-blue-600 p-3 rounded-xl">
+
+                Monitoring
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- MAIN -->
+    <div class="flex-1 overflow-y-auto">
+
+        <!-- TOPBAR -->
+        <div class="h-20 bg-[#081120] border-b border-slate-800 flex items-center justify-between px-8">
+
+            <div>
+
+                <h1 class="text-2xl font-bold">
+
+                    Cluster Monitoring
+
+                </h1>
+
+                <p class="text-sm text-slate-400">
+
+                    Nagios Integrated Monitoring
+
+                </p>
+
+            </div>
+
+            <div class="text-green-400 font-bold">
+
+                LIVE
+
+            </div>
+
+        </div>
+
+
+
+        <!-- METRICS -->
+        <div class="grid grid-cols-4 gap-5 p-5">
+
+            <!-- CPU -->
+            <div class="bg-[#081120] border border-slate-800 rounded-2xl p-5">
+
+                <p class="text-slate-400 text-sm">
+
+                    CPU Usage
+
+                </p>
+
+                <h1
+                    id="cpuMetric"
+                    class="text-2xl text-green-400 font-bold mt-4 break-words">
+
+                    Loading...
+
+                </h1>
+
+            </div>
+
+            <!-- MEMORY -->
+            <div class="bg-[#081120] border border-slate-800 rounded-2xl p-5">
+
+                <p class="text-slate-400 text-sm">
+
+                    Memory
+
+                </p>
+
+                <h1
+                    id="memoryMetric"
+                    class="text-2xl text-cyan-400 font-bold mt-4 break-words">
+
+                    Loading...
+
+                </h1>
+
+            </div>
+
+            <!-- DISK -->
+            <div class="bg-[#081120] border border-slate-800 rounded-2xl p-5">
+
+                <p class="text-slate-400 text-sm">
+
+                    Disk Usage
+
+                </p>
+
+                <h1
+                    id="diskMetric"
+                    class="text-2xl text-yellow-400 font-bold mt-4 break-words">
+
+                    Loading...
+
+                </h1>
+
+            </div>
+
+            <!-- NODE -->
+            <div class="bg-[#081120] border border-slate-800 rounded-2xl p-5">
+
+                <p class="text-slate-400 text-sm">
+
+                    Node Status
+
+                </p>
+
+                <h1
+                    id="nodeMetric"
+                    class="text-2xl text-blue-400 font-bold mt-4">
+
+                    ONLINE
+
+                </h1>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- SERVICES -->
+        <div class="grid grid-cols-3 gap-5 px-5">
+
+            <!-- SLURM -->
+            <div class="bg-[#081120] border border-slate-800 rounded-2xl p-5">
+
+                <h2 class="text-lg font-bold">
+
+                    SLURM
+
+                </h2>
+
+                <p class="text-slate-400 text-sm mt-1">
+
+                    Scheduler Service
+
+                </p>
+
+                <div
+                    id="slurmMetric"
+                    class="text-green-400 text-xl font-bold mt-4">
+
+                    Loading...
+
+                </div>
+
+            </div>
+
+            <!-- SSH -->
+            <div class="bg-[#081120] border border-slate-800 rounded-2xl p-5">
+
+                <h2 class="text-lg font-bold">
+
+                    SSH
+
+                </h2>
+
+                <p class="text-slate-400 text-sm mt-1">
+
+                    Remote Access
+
+                </p>
+
+                <div
+                    id="sshMetric"
+                    class="text-green-400 text-xl font-bold mt-4 break-words">
+
+                    Loading...
+
+                </div>
+
+            </div>
+
+            <!-- MPI -->
+            <div class="bg-[#081120] border border-slate-800 rounded-2xl p-5">
+
+                <h2 class="text-lg font-bold">
+
+                    OpenMPI
+
+                </h2>
+
+                <p class="text-slate-400 text-sm mt-1">
+
+                    MPI Runtime
+
+                </p>
+
+                <div
+                    id="mpiMetric"
+                    class="text-green-400 text-xl font-bold mt-4 break-words">
+
+                    Loading...
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- LIVE MONITORING TERMINAL -->
+        <div class="p-5">
+
+            <div class="bg-[#081120] border border-slate-800 rounded-t-2xl p-4">
+
+                <h2 class="text-lg font-bold">
+
+                    Live Monitoring Output
+
+                </h2>
+
+            </div>
+
+            <div class="bg-black border border-slate-800 rounded-b-2xl p-5 h-[400px] overflow-y-auto">
+
+<pre
+id="monitorTerminal"
+class="text-green-400 text-sm whitespace-pre-wrap">
+
+Waiting for monitoring data...
+
+</pre>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadMonitoring() {
+
+    const response =
+        await fetch("/nagios_metrics");
+
+    const data =
+        await response.json();
+
+    document.getElementById("cpuMetric").innerText =
+        data.cpu;
+
+    document.getElementById("memoryMetric").innerText =
+        data.memory;
+
+    document.getElementById("diskMetric").innerText =
+        data.disk;
+
+    document.getElementById("sshMetric").innerText =
+        data.ssh;
+
+    document.getElementById("slurmMetric").innerText =
+        data.slurm;
+
+    document.getElementById("mpiMetric").innerText =
+        data.mpi;
+
+    document.getElementById("nodeMetric").innerText =
+        data.node;
+
+    document.getElementById("monitorTerminal").innerText =
+
+`CPU:
+${data.cpu}
+
+MEMORY:
+${data.memory}
+
+DISK:
+${data.disk}
+
+SSH:
+${data.ssh}
+
+SLURM:
+${data.slurm}
+
+MPI:
+${data.mpi}
+
+NODE:
+${data.node}`;
+}
+
+loadMonitoring();
+
+setInterval(loadMonitoring, 3000);
+
+</script>
+
+</body>
+</html>
